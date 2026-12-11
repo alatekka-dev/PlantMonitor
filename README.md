@@ -1,44 +1,51 @@
-# Plant Monitor — مراقب النباتات الذكي
-
 <div dir="rtl">
 
-جهاز صغير يراقب رطوبة التربة لـ **5 نباتات** وحرارة ورطوبة الجو، ويسقي كل نبتة تلقائياً بمضخة صغيرة (اختياري)، ويتحكم فيه من تطبيق **Smart Life / Tuya**.
-مبني على **ESP32-C3 SuperMini** وحزمة **TuyaOpen** (لغة C).
+# مراقب النباتات الذكي — Plant Monitor
 
-- 🌐 صفحة المشروع على الموقع: `LINK_WEBSITE_PAGE` *(يضاف لاحقاً)*
-- ▶️ فيديو الشرح على يوتيوب: `LINK_YOUTUBE_VIDEO` *(يضاف لاحقاً)*
+**اعرف متى تعطش نبتتك — 5 نباتات في تطبيق Smart Life**
+ومع المضخات الاختيارية يسقيها بنفسه.
 
-![اللوحة كاملة](docs/images/step5_complete.png)
+ESP32-C3 SuperMini على لوحة تطبعها بنفسك (ABS + شريط نحاس)، والتحكم من تطبيق Smart Life.
+
+- صفحة المشروع: [alatekka.com/project?p=plant-monitor](https://alatekka.com/project?p=plant-monitor)
+- فيديو الشرح على يوتيوب: `LINK_YOUTUBE_VIDEO` *(يضاف بعد النشر)*
+
+<img src="docs/images/step5_complete.png" alt="اللوحة المكتملة لمراقب النباتات الذكي مع ESP32-C3 SuperMini" width="640">
 
 ## المميزات
 
-- قراءة رطوبة التربة لـ 5 نباتات (0–100 ٪) بحساسات سعوية لا تصدأ.
-- قراءة حرارة ورطوبة الجو بحساس DHT11.
-- تنبيهات: تربة جافة، سقي زائد، عطل حساس التربة، حر شديد، عطل حساس الجو.
-- سقي يدوي من التطبيق أو سقي تلقائي عند الجفاف، مع وقت تشغيل وفاصل أدنى بين مرات السقي.
-- نوع لكل نبتة (عشبية، صبار، عصارية، مزهرة، استوائية، مخصص) يضبط حدود الجفاف والسقي الزائد تلقائياً.
-- اسم لكل نبتة يكتب من التطبيق (يدعم العربي).
-- معايرة الحساسات (في الهواء = 0 ٪، في الماء = 100 ٪) من التطبيق أو من المنفذ التسلسلي.
-- الحساسات لا تُغذّى إلا أثناء القراءة (أقل تآكل وأقل استهلاك).
-- جميع الإعدادات تُحفظ في ذاكرة الجهاز وتبقى بعد انقطاع الكهرباء.
+1. 🌱 **رطوبة التربة لـ 5 نباتات** — حساس سعوي لكل نبتة يعطي نسبة من 0 إلى 100٪، ولا يشتغل إلا وقت القراءة حتى يعيش أطول.
+2. 🪴 **اسم ونوع لكل نبتة** — اكتب الاسم بالعربي، واختر النوع (عشبية، صبار، عصارية، مزهرة، استوائية، مخصص) فتنضبط حدود الجفاف والسقي الزائد تلقائياً.
+3. 🔔 **حالة واضحة وتنبيهات** — تحتاج سقي، ممتازة، رطوبة زائدة، غير متاح؛ وتنبيه عند الجفاف أو السقي الزائد أو عطل حساس.
+4. 🌡️ **حرارة الجو ورطوبته** — بحساس DHT11، مع تنبيه الحر الشديد.
+5. 💧 **سقي يدوي أو تلقائي (اختياري)** — حتى 5 مضخات صغيرة 3–5 فولت: مدة السقي من 1 إلى 60 ثانية، وفاصل أدنى بين المرات، ومضخة واحدة في كل مرة.
+6. 🎯 **معايرة لكل حساس** — في الهواء = 0٪ وفي الماء = 100٪ من التطبيق، وكل الإعدادات تبقى بعد انقطاع الكهرباء.
+
+## ماذا تحتاج؟ (حدود المشروع بصراحة)
+
+1. المضخات **اختيارية**؛ بدونها الجهاز يراقب وينبّه فقط.
+2. يحتاج **حساب مطوّر في Tuya** ([platform.tuya.com](https://platform.tuya.com)) و**ترخيص TuyaOpen لكل جهاز** (UUID + AuthKey). Tuya تعطي حالياً ترخيصين مجانيين للتجربة (حسب Tuya).
+3. **واي فاي 2.4 GHz فقط**، والبلوتوث مفعّل في الجوال وقت الإضافة؛ التطبيق يحتاج إنترنت.
+4. **المعايرة لازمة لكل حساس** قبل الاعتماد على النسبة؛ النسبة تقريبية وتختلف حسب التربة.
+5. مشروع «اصنعه بنفسك»: طباعة ولحام وتجميع — ليس منتجاً جاهزاً للبيع. DHT11 دقته تقريبية.
 
 ## القطع المطلوبة
 
 | القطعة | العدد | ملاحظات |
 |---|---|---|
 | ESP32-C3 SuperMini | 1 | |
-| حساس رطوبة تربة سعوي (Capacitive Soil Moisture v1.2 / v2.0) | 5 | |
-| حساس DHT11 | 1 | حرارة ورطوبة الجو |
-| مضخة ماء صغيرة 5V | 0–5 | اختياري |
+| حساس رطوبة التربة السعوي (v1.2) | 5 | واحد لكل نبتة |
+| حساس DHT11 | 1 | حرارة الجو ورطوبته |
+| مضخة صغيرة 3–5 فولت | 0–5 | اختيارية؛ تعمل على 5 فولت من USB |
 | ترانزستور NPN (S8050 أو 2N2222) | 1 لكل مضخة | |
-| مقاومة 470 أوم | 1 لكل مضخة | للقاعدة (Base) |
-| دايود 1N4007 أو 1N5819 | 1 لكل مضخة | بالعكس على طرفي المضخة |
+| مقاومة 470 أوم | 1 لكل مضخة | على قاعدة الترانزستور (Base) |
+| دايود 1N4007 أو 1N5819 | 1 لكل مضخة | معكوس على طرفي المضخة |
 | مكثف 470µF / 10V | 1 | على خط 5V |
-| رؤوس دبابيس 2.54 مم، أسلاك، شاحن USB-C 5V | — | |
+| أطراف (Pin header) 2.54 مم، أسلاك، شاحن USB-C 5V | — | |
 
-اللوحة مطبوعة ثلاثياً مع شريط نحاس — ملف التصميم في `pcb/` ودليل التركيب المصوّر في `docs/assembly_guide_ar.html`.
+اللوحة مطبوعة بالطابعة ثلاثية الأبعاد (ABS) مع شريط نحاس — ملفات التصميم في `pcb/` ودليل الطباعة والتركيب المصوّر في `docs/assembly_guide_ar.html`.
 
-## التوصيل (خريطة المنافذ GPIO)
+## التوصيل (GPIO)
 
 | الوظيفة | نبتة 1 | نبتة 2 | نبتة 3 | نبتة 4 | نبتة 5 |
 |---|---|---|---|---|---|
@@ -49,11 +56,11 @@
 |---|---|
 | تغذية VCC لكل الحساسات (تشتغل وقت القراءة فقط) | GPIO21 |
 | DHT11 DATA | GPIO9 (VCC على 3V3) |
-| موجب المضخات + كاثود الدايودات + المكثف | 5V |
-| أرضي الحساسات والترانزستورات (Emitter) | GND |
+| موجب المضخات + كاثود الدايودات + موجب المكثف | 5V |
+| أرضي الحساسات و DHT11 و Emitter الترانزستورات | GND |
 
-- المضخات تعمل على 5V، ومضخة واحدة فقط تعمل في نفس الوقت.
-- ترتيب دبابيس الحساس على اللوحة: يسار AOUT، وسط VCC، يمين GND (ونفس الترتيب للـ DHT11: DATA، VCC، GND).
+- مضخة واحدة فقط تعمل في كل مرة.
+- ترتيب أطراف الحساس على اللوحة: يسار AOUT، وسط VCC، يمين GND (ونفس الترتيب لـ DHT11: DATA، VCC، GND).
 
 ## البناء (Build) باستخدام TuyaOpen على ويندوز
 
@@ -64,7 +71,7 @@
    cd T:\
    .\export.ps1
    ```
-3. انسخ هذا المستودع، ثم أنشئ ملف الترخيص الخاص بك (اختياري — انظر قسم الترخيص):
+3. انسخ هذا المستودع. (اختياري) لتضمين الترخيص داخل البرنامج:
    ```powershell
    copy src\tuya_config_secrets.h.example src\tuya_config_secrets.h
    ```
@@ -72,87 +79,88 @@
 4. ابنِ المشروع من داخل مجلده:
    ```powershell
    cd <path>\PlantMonitor
-   tos.py build        # أو: python $env:OPEN_SDK_ROOT\tos.py build
+   python $env:OPEN_SDK_ROOT\tos.py build
    ```
-   الناتج في `dist/PlantMonitor_<version>/` والملف الكامل للتفليش هو `PlantMonitor_QIO_<version>.bin`.
+   الناتج في `dist/PlantMonitor_<version>/`، والملف الكامل هو `PlantMonitor_QIO_<version>.bin`.
 
-## التفليش (Flash)
+## رفع البرنامج (Flash)
 
 وصّل اللوحة بالـ USB ثم:
 ```powershell
-tos.py flash          # يختار المنفذ ويفلّش
-tos.py monitor        # لعرض السجل (Log) والأوامر
+python $env:OPEN_SDK_ROOT\tos.py flash
+python $env:OPEN_SDK_ROOT\tos.py monitor
 ```
 أو باستخدام esptool مباشرة (الصورة الكاملة على العنوان 0x0):
 ```powershell
 esptool --chip esp32c3 --port COMx --baud 460800 write_flash 0x0 PlantMonitor_QIO_1.0.0.bin
 ```
 
-## الحصول على ترخيص Tuya و PID
+## ترخيص TuyaOpen و PID
 
-1. سجّل في [platform.tuya.com](https://platform.tuya.com).
-2. **PID (معرّف المنتج):** أنشئ منتجاً (Create → Custom solution → Wi-Fi + BLE) وأضف نقاط البيانات (DPs) حسب الجدول أدناه، ثم ضع الـ PID في `TUYA_PRODUCT_ID` داخل `src/tuya_config.h`.
-3. **الترخيص (UUID + AuthKey):** من [Purchase → TuyaOpen license](https://platform.tuya.com/purchase/index?type=6) اطلب ترخيصاً (يوجد ترخيصان مجانيان للتجربة)، وتجده في *License Pickup List*.
+1. سجّل حساب مطوّر في [platform.tuya.com](https://platform.tuya.com).
+2. **PID (معرّف المنتج):** أنشئ منتجاً (Wi-Fi + BLE) وأضف نقاط البيانات (DP) حسب الجدول أدناه، ثم ضع الـ PID في `TUYA_PRODUCT_ID` داخل `src/tuya_config.h`.
+3. **ترخيص TuyaOpen (UUID + AuthKey):** من [Purchase → TuyaOpen](https://platform.tuya.com/purchase/index?type=6)، وتجده بعدها في *License Pickup List*. كل جهاز يحتاج ترخيصاً خاصاً به.
 4. طريقتان لوضع الترخيص في الجهاز:
-   - **من المنفذ التسلسلي (مُفضّل، بدون إعادة بناء):** افتح `tos.py monitor` واكتب:
+   - **من المنفذ التسلسلي (مُفضّلة، بدون إعادة بناء):** افتح `tos.py monitor` واكتب:
      ```
      auth <UUID> <AUTHKEY>
      ```
-     ثم أعد تشغيل اللوحة. الترخيص يُحفظ في ذاكرة الجهاز ويأخذ الأولوية على أي ترخيص مضمّن.
-   - **داخل البرنامج:** ضعه في `src/tuya_config_secrets.h` قبل البناء. ⚠️ عندها يصبح الترخيص داخل ملف `.bin` — لا تنشر هذا الملف أبداً.
-5. اضغط زر الإعادة 3 مرات لوضع الاقتران، ثم أضف الجهاز من تطبيق Smart Life (البلوتوث يجب أن يكون مفعّلاً).
+     ثم أعد تشغيل اللوحة. الترخيص يُحفظ في ذاكرة الجهاز ويأخذ الأولوية على أي ترخيص داخل البرنامج.
+   - **داخل البرنامج:** ضعه في `src/tuya_config_secrets.h` قبل البناء. **تنبيه:** عندها يصبح الترخيص داخل ملف `.bin`، فلا تنشر هذا الملف أبداً.
+5. اضغط زر إعادة التشغيل 3 مرات متتالية لوضع الإضافة، ثم أضف الجهاز من تطبيق Smart Life (واي فاي 2.4 GHz، والبلوتوث مفعّل).
+6. نفّذ المعايرة لكل حساس (في الهواء ثم في الماء) قبل الاعتماد على النسبة.
 
 ## أوامر المنفذ التسلسلي
 
 | الأمر | الوظيفة |
 |---|---|
 | `plant` | عرض القراءات الخام والنسب لكل الحساسات |
-| `cal dry [1-5]` | الحساس في الهواء ← يحفظ كـ 0 ٪ |
-| `cal wet [1-5]` | الحساس في الماء ← يحفظ كـ 100 ٪ |
-| `water <1-5>` | تشغيل مضخة نبتة مرة واحدة (يجب تفعيل المضخات من التطبيق) |
-| `auth <uuid> <authkey>` | كتابة ترخيص Tuya في الجهاز |
-| `reset` | فك الارتباط من التطبيق |
+| `cal dry [1-5]` | الحساس في الهواء ← يُحفظ كـ 0٪ |
+| `cal wet [1-5]` | الحساس في الماء ← يُحفظ كـ 100٪ |
+| `water <1-5>` | تشغيل مضخة نبتة مرة واحدة (فعّل المضخات من التطبيق أولاً) |
+| `auth <uuid> <authkey>` | كتابة ترخيص TuyaOpen في الجهاز |
+| `reset` | فك ارتباط الجهاز من التطبيق |
 
 ## نقاط البيانات (44 DP)
 
 </div>
 
-| DP | Code / Name | Type | Mode | Range / Values | Default |
+| DP | Name — الاسم | Type | Mode | Range / Values | Default |
 |---|---|---|---|---|---|
-| 101 | Moisture plant 1 — رطوبة نبتة 1 | value (%) | report | 0–100 | — |
-| 102 | Moisture plant 2 — رطوبة نبتة 2 | value (%) | report | 0–100 | — |
-| 103 | Moisture plant 3 — رطوبة نبتة 3 | value (%) | report | 0–100 | — |
-| 104 | Moisture plant 4 — رطوبة نبتة 4 | value (%) | report | 0–100 | — |
-| 105 | Moisture plant 5 — رطوبة نبتة 5 | value (%) | report | 0–100 | — |
-| 106 | Alarm — التنبيهات | bitmap | report | bit0–4 dry, bit5–9 overwater, bit10 soil sensor fault, bit11 too hot, bit12 air sensor fault | — |
+| 101 | Moisture plant 1 — رطوبة التربة نبتة 1 | value (%) | report | 0–100 | — |
+| 102 | Moisture plant 2 — رطوبة التربة نبتة 2 | value (%) | report | 0–100 | — |
+| 103 | Moisture plant 3 — رطوبة التربة نبتة 3 | value (%) | report | 0–100 | — |
+| 104 | Moisture plant 4 — رطوبة التربة نبتة 4 | value (%) | report | 0–100 | — |
+| 105 | Moisture plant 5 — رطوبة التربة نبتة 5 | value (%) | report | 0–100 | — |
+| 106 | Alarm — التنبيهات | bitmap | report | bit0–4 dry, bit5–9 over-watered, bit10 soil sensor fault, bit11 too hot, bit12 air sensor fault | — |
 | 107 | Pumps installed — المضخات مركّبة | bool | send/report | — | false |
-| 108 | Auto water — سقي تلقائي | bool | send/report | — | false |
-| 111 | Water now plant 1 — اسقِ نبتة 1 | bool | send/report | — | false |
-| 112 | Water now plant 2 — اسقِ نبتة 2 | bool | send/report | — | false |
-| 113 | Water now plant 3 — اسقِ نبتة 3 | bool | send/report | — | false |
-| 114 | Water now plant 4 — اسقِ نبتة 4 | bool | send/report | — | false |
-| 115 | Water now plant 5 — اسقِ نبتة 5 | bool | send/report | — | false |
-| 121 | Dry level plant 1 — حد الجفاف 1 | value (%) | send/report | 0–100 | 35 |
-| 122 | Dry level plant 2 — حد الجفاف 2 | value (%) | send/report | 0–100 | 8 |
-| 123 | Dry level plant 3 — حد الجفاف 3 | value (%) | send/report | 0–100 | 8 |
-| 124 | Dry level plant 4 — حد الجفاف 4 | value (%) | send/report | 0–100 | 8 |
-| 125 | Dry level plant 5 — حد الجفاف 5 | value (%) | send/report | 0–100 | 8 |
-| 131 | Overwater level plant 1 — حد السقي الزائد 1 | value (%) | send/report | 0–100 | 90 |
-| 132 | Overwater level plant 2 — حد السقي الزائد 2 | value (%) | send/report | 0–100 | 60 |
-| 133 | Overwater level plant 3 — حد السقي الزائد 3 | value (%) | send/report | 0–100 | 60 |
-| 134 | Overwater level plant 4 — حد السقي الزائد 4 | value (%) | send/report | 0–100 | 60 |
-| 135 | Overwater level plant 5 — حد السقي الزائد 5 | value (%) | send/report | 0–100 | 60 |
-| 141 | Pump time plant 1 — مدة السقي 1 | value (s) | send/report | 1–60 | 5 |
-| 142 | Pump time plant 2 — مدة السقي 2 | value (s) | send/report | 1–60 | 3 |
-| 143 | Pump time plant 3 — مدة السقي 3 | value (s) | send/report | 1–60 | 3 |
-| 144 | Pump time plant 4 — مدة السقي 4 | value (s) | send/report | 1–60 | 3 |
-| 145 | Pump time plant 5 — مدة السقي 5 | value (s) | send/report | 1–60 | 3 |
-| 146 | Min. gap between waterings — أقل فاصل بين السقي | value (min) | send/report | 10–1440 | 360 |
+| 108 | Auto watering — سقي تلقائي | bool | send/report | — | false |
+| 111 | Water now plant 1 — سقي يدوي نبتة 1 | bool | send/report | — | false |
+| 112 | Water now plant 2 — سقي يدوي نبتة 2 | bool | send/report | — | false |
+| 113 | Water now plant 3 — سقي يدوي نبتة 3 | bool | send/report | — | false |
+| 114 | Water now plant 4 — سقي يدوي نبتة 4 | bool | send/report | — | false |
+| 115 | Water now plant 5 — سقي يدوي نبتة 5 | bool | send/report | — | false |
+| 121 | Dry level plant 1 — حد الجفاف نبتة 1 | value (%) | send/report | 0–100 | 35 |
+| 122 | Dry level plant 2 — حد الجفاف نبتة 2 | value (%) | send/report | 0–100 | 8 |
+| 123 | Dry level plant 3 — حد الجفاف نبتة 3 | value (%) | send/report | 0–100 | 8 |
+| 124 | Dry level plant 4 — حد الجفاف نبتة 4 | value (%) | send/report | 0–100 | 8 |
+| 125 | Dry level plant 5 — حد الجفاف نبتة 5 | value (%) | send/report | 0–100 | 8 |
+| 131 | Over-watered level plant 1 — حد السقي الزائد نبتة 1 | value (%) | send/report | 0–100 | 90 |
+| 132 | Over-watered level plant 2 — حد السقي الزائد نبتة 2 | value (%) | send/report | 0–100 | 60 |
+| 133 | Over-watered level plant 3 — حد السقي الزائد نبتة 3 | value (%) | send/report | 0–100 | 60 |
+| 134 | Over-watered level plant 4 — حد السقي الزائد نبتة 4 | value (%) | send/report | 0–100 | 60 |
+| 135 | Over-watered level plant 5 — حد السقي الزائد نبتة 5 | value (%) | send/report | 0–100 | 60 |
+| 141 | Pump time plant 1 — مدة السقي نبتة 1 | value (s) | send/report | 1–60 | 5 |
+| 142 | Pump time plant 2 — مدة السقي نبتة 2 | value (s) | send/report | 1–60 | 3 |
+| 143 | Pump time plant 3 — مدة السقي نبتة 3 | value (s) | send/report | 1–60 | 3 |
+| 144 | Pump time plant 4 — مدة السقي نبتة 4 | value (s) | send/report | 1–60 | 3 |
+| 145 | Pump time plant 5 — مدة السقي نبتة 5 | value (s) | send/report | 1–60 | 3 |
+| 146 | Min. gap between waterings — الفاصل الأدنى بين مرات السقي | value (min) | send/report | 10–1440 | 360 |
 | 147 | Reading interval — فترة القراءة | value (min) | send/report | 1–60 | 1 |
-| 148 | Calibrate — معايرة | enum | send/report | none, dry_all, wet_all, reset | none |
+| 148 | Calibrate — المعايرة | enum | send/report | none, dry_all, wet_all, reset | none |
 | 149 | Air temperature — حرارة الجو | value (°C) | report | DHT11 | — |
 | 150 | Air humidity — رطوبة الجو | value (%) | report | DHT11 | — |
-| 151 | Heat alert — حد تنبيه الحر | value (°C) | send/report | 25–55 | 38 |
+| 151 | Heat alert — حد تنبيه الحر الشديد | value (°C) | send/report | 25–55 | 38 |
 | 161 | Plant type 1 — نوع نبتة 1 | enum | send/report | herb, cactus, succulent, flowering, tropical, custom | herb |
 | 162 | Plant type 2 — نوع نبتة 2 | enum | send/report | (same) | succulent |
 | 163 | Plant type 3 — نوع نبتة 3 | enum | send/report | (same) | cactus |
@@ -166,7 +174,9 @@ esptool --chip esp32c3 --port COMx --baud 460800 write_flash 0x0 PlantMonitor_QI
 
 <div dir="rtl">
 
-اختيار نوع النبتة (161–165) يضبط حدود الجفاف/السقي الزائد تلقائياً: عشبية 35/85، صبار 8/55، عصارية 12/60، مزهرة 30/80، استوائية 40/85، مخصص = بدون تغيير.
+أنواع النباتات (161–165): herb = عشبية، cactus = صبار، succulent = عصارية، flowering = مزهرة، tropical = استوائية، custom = مخصص. اختيار النوع يضبط حد الجفاف / حد السقي الزائد تلقائياً: عشبية 35/85، صبار 8/55، عصارية 12/60، مزهرة 30/80، استوائية 40/85، مخصص بدون تغيير.
+
+على تكّة · [alatekka.com](https://alatekka.com)
 
 </div>
 
@@ -174,21 +184,32 @@ esptool --chip esp32c3 --port COMx --baud 460800 write_flash 0x0 PlantMonitor_QI
 
 ## English
 
-**Plant Monitor** watches the soil moisture of **5 plants** plus air temperature/humidity, optionally waters each plant with its own small pump, and is controlled from the **Smart Life / Tuya** app. It runs on an **ESP32-C3 SuperMini** with the **TuyaOpen** C SDK.
+# Plant Monitor
 
-- Website page: `LINK_WEBSITE_PAGE` *(to be added)*
-- YouTube video: `LINK_YOUTUBE_VIDEO` *(to be added)*
+**Know when your plants are thirsty — 5 plants in the Smart Life app.** With the optional pumps, it waters them itself.
+
+ESP32-C3 SuperMini on a board you print yourself (ABS + copper tape), controlled from the Smart Life app (Tuya, TuyaOpen C SDK).
+
+- Project page: [alatekka.com/project?p=plant-monitor](https://alatekka.com/project?p=plant-monitor)
+- YouTube video: `LINK_YOUTUBE_VIDEO` *(added after publishing)*
 
 ### Features
-- 5 capacitive soil sensors (0–100 %), DHT11 air temperature/humidity.
-- Alerts: dry soil, overwatering, soil-sensor fault, too hot, air-sensor fault (DP 106 bitmap).
-- Manual watering from the app, or automatic watering when dry, with pump run time and a minimum gap between waterings.
-- Per-plant type (herb, cactus, succulent, flowering, tropical, custom) presets the alert levels; per-plant name (UTF-8, Arabic OK).
-- Calibration (in air = 0 %, in water = 100 %) from the app or the serial console.
-- Sensors are powered only while reading (GPIO21). All settings are stored in flash.
+1. **Soil moisture for 5 plants** — a capacitive sensor per plant, 0–100 %, powered only while reading so it lasts longer.
+2. **A name and type per plant** — name it in Arabic, pick a type and the dry / over-watered limits are set for you.
+3. **Clear status and alerts** — needs water, great, too wet, offline; alerts for dry soil, over-watering or a sensor fault.
+4. **Air temperature and humidity** — DHT11, with a heat alert.
+5. **Manual or automatic watering (optional)** — up to 5 small 3–5 V pumps: 1–60 s per run, a minimum gap between runs, one pump at a time.
+6. **Per-sensor calibration** — air = 0 %, water = 100 % from the app; all settings survive a power cut.
+
+### What you need (honest limits)
+1. Pumps are optional; without them the device monitors and alerts only.
+2. A Tuya developer account and one TuyaOpen license (UUID + AuthKey) per device. Tuya currently gives two free trial licenses (per Tuya).
+3. 2.4 GHz Wi-Fi only, Bluetooth on in the phone while adding the device; the app needs internet.
+4. Calibrate every sensor before trusting the percentage; it is approximate and depends on the soil.
+5. A DIY project (printing, soldering, assembly), not a finished product. The DHT11 is approximate.
 
 ### Hardware
-ESP32-C3 SuperMini, 5 × capacitive soil moisture sensor (v1.2/v2.0), DHT11, and optionally per pump: 5 V mini pump, NPN transistor (S8050/2N2222), 470 Ω base resistor, 1N4007/1N5819 flyback diode; one 470 µF/10 V capacitor on 5 V. The 3D-printed copper-tape PCB is in `pcb/`; an illustrated Arabic assembly guide is in `docs/assembly_guide_ar.html`.
+ESP32-C3 SuperMini, 5 × capacitive soil moisture sensor (v1.2), DHT11; per optional pump: 3–5 V mini pump (runs on 5 V USB), NPN transistor (S8050/2N2222), 470 Ω base resistor, 1N4007/1N5819 diode; one 470 µF/10 V capacitor on 5 V. Board sources in `pcb/`, illustrated Arabic guide in `docs/assembly_guide_ar.html`.
 
 ### Wiring
 | Function | Plant 1 | Plant 2 | Plant 3 | Plant 4 | Plant 5 |
@@ -196,30 +217,31 @@ ESP32-C3 SuperMini, 5 × capacitive soil moisture sensor (v1.2/v2.0), DHT11, and
 | Sensor AOUT | GPIO4 | GPIO3 | GPIO2 | GPIO1 | GPIO0 |
 | Pump driver (NPN base via 470 Ω) | GPIO5 | GPIO6 | GPIO7 | GPIO10 | GPIO20 |
 
-Sensor VCC (all sensors, switched) → **GPIO21** · DHT11 DATA → **GPIO9** (VCC 3V3) · Pumps + diodes + capacitor → 5V · Only one pump runs at a time.
+Sensor VCC (all sensors, switched) → **GPIO21** · DHT11 DATA → **GPIO9** (VCC 3V3) · pumps + diode cathodes + capacitor → 5V · one pump at a time.
 
 ### Build (Windows, TuyaOpen)
 ```powershell
 subst T: C:\Users\<USER>\TuyaOpen     # short drive letter: ESP-IDF fails on long paths
 cd T:\ ; .\export.ps1
 cd <path>\PlantMonitor
-copy src\tuya_config_secrets.h.example src\tuya_config_secrets.h   # optional, see License
-tos.py build
+copy src\tuya_config_secrets.h.example src\tuya_config_secrets.h   # optional, see license
+python $env:OPEN_SDK_ROOT\tos.py build
 ```
-Output: `dist/PlantMonitor_<version>/PlantMonitor_QIO_<version>.bin` (full merged image).
+Output: `dist/PlantMonitor_<version>/PlantMonitor_QIO_<version>.bin` (full merged image, flash at 0x0).
 
 ### Flash
 ```powershell
-tos.py flash ; tos.py monitor
+python $env:OPEN_SDK_ROOT\tos.py flash ; python $env:OPEN_SDK_ROOT\tos.py monitor
 # or
 esptool --chip esp32c3 --port COMx --baud 460800 write_flash 0x0 PlantMonitor_QIO_1.0.0.bin
 ```
 
-### Tuya license and PID
-1. On [platform.tuya.com](https://platform.tuya.com) create a Wi-Fi + BLE product, add the 44 DPs from the table above, and put its PID in `TUYA_PRODUCT_ID` (`src/tuya_config.h`).
-2. Get a TuyaOpen license (UUID + AuthKey) from [Purchase → TuyaOpen license](https://platform.tuya.com/purchase/index?type=6) → *License Pickup List*.
-3. Write it to the device over serial — `auth <UUID> <AUTHKEY>` in `tos.py monitor`, then reboot. It is stored in flash (KV) and takes priority over any compiled-in value. Alternatively compile it in via `src/tuya_config_secrets.h` (git-ignored) — **then never publish that .bin**, it contains your license.
-4. Press reset 3 times to enter pairing mode and add the device in Smart Life.
+### TuyaOpen license and PID
+1. On [platform.tuya.com](https://platform.tuya.com) create a Wi-Fi + BLE product, add the 44 DPs from the table above and put its PID in `TUYA_PRODUCT_ID` (`src/tuya_config.h`).
+2. Get a TuyaOpen license (UUID + AuthKey) from [Purchase → TuyaOpen](https://platform.tuya.com/purchase/index?type=6) → *License Pickup List*.
+3. Write it over serial: `auth <UUID> <AUTHKEY>` in the monitor, then reboot. It is stored in flash and takes priority over a compiled-in value. Or compile it in via the git-ignored `src/tuya_config_secrets.h` — **then never publish that .bin**, it contains your license.
+4. Press reset 3 times in a row to enter pairing mode and add the device in Smart Life (2.4 GHz Wi-Fi, Bluetooth on).
+5. Calibrate each sensor (air, then water).
 
 ### Serial commands
 `plant` (readings) · `cal dry|wet [1-5]` · `water <1-5>` · `auth <uuid> <authkey>` · `reset` (unbind).
@@ -227,7 +249,9 @@ esptool --chip esp32c3 --port COMx --baud 460800 write_flash 0x0 PlantMonitor_QI
 ### Project layout
 ```
 src/      application (plant.c = sensors/pumps/DPs, tuya_main.c = Tuya client, cli_cmd.c = serial commands)
-pcb/      OpenSCAD sources + STL of the 3D-printed copper-tape PCB
-docs/     Arabic assembly guide and images
+pcb/      OpenSCAD sources + STL of the 3D-printed copper-tape board
+docs/     Arabic print & assembly guide and images
 CMakeLists.txt, app_default.config   TuyaOpen app configuration (board: ESP32-C3)
 ```
+
+alatekka · [alatekka.com](https://alatekka.com)
