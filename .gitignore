@@ -1,0 +1,32 @@
+# ---- secrets: never commit ----
+src/tuya_config_secrets.h
+**/tuya_config_secrets.h
+*.secret
+*.secrets
+.env
+.env.*
+
+# ---- TuyaOpen build output ----
+.build/
+.build*/
+build/
+dist/
+*.log
+*.bin
+*.elf
+*.map
+*.o
+*.a
+.app
+.target
+using.config
+compile_commands.json
+
+# ---- editors / OS ----
+.vscode/
+.idea/
+*.bak
+*.tmp
+Thumbs.db
+Desktop.ini
+.DS_Store
