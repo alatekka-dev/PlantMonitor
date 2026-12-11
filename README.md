@@ -9,10 +9,10 @@ ESP32-C3 SuperMini على لوحة تطبعها بنفسك (ABS + شريط نح�
 
 **الحقوق:** © 2026 على تكّة ([alatekka.com](https://alatekka.com)) — الكود بترخيص MIT، وتصميم اللوحة والوثائق بترخيص CC BY-NC-SA 4.0.
 
-- صفحة المشروع: [alatekka.com/project?p=plant-monitor](https://alatekka.com/project?p=plant-monitor)
-- فيديو الشرح على يوتيوب: `LINK_YOUTUBE_VIDEO` *(يضاف بعد النشر)*
+- صفحة المشروع: [alatekka.com/project/plant-monitor](https://alatekka.com/project/plant-monitor)
+- فيديو الشرح على يوتيوب: قريباً <!-- LINK_YOUTUBE_VIDEO -->
 
-<img src="docs/step5_complete.png" alt="اللوحة المكتملة لمراقب النباتات الذكي مع ESP32-C3 SuperMini" width="640">
+<img src="docs/assembly_3d.png" alt="مراقب النباتات الذكي: اللوحة المجمّعة مع ESP32-C3 SuperMini" width="720">
 
 ## المميزات
 
@@ -22,6 +22,8 @@ ESP32-C3 SuperMini على لوحة تطبعها بنفسك (ABS + شريط نح�
 4. 🌡️ **حرارة الجو ورطوبته** — بحساس DHT11، مع تنبيه الحر الشديد.
 5. 💧 **سقي يدوي أو تلقائي (اختياري)** — حتى 5 مضخات صغيرة 3–5 فولت: مدة السقي من 1 إلى 60 ثانية، وفاصل أدنى بين المرات، ومضخة واحدة في كل مرة.
 6. 🎯 **معايرة لكل حساس** — في الهواء = 0٪ وفي الماء = 100٪ من التطبيق، وكل الإعدادات تبقى بعد انقطاع الكهرباء.
+
+> المعايرة من التطبيق تشمل الحساسات الخمسة معاً؛ ولمعايرة حساس واحد استخدم المنفذ التسلسلي: `cal dry N` في الهواء ثم `cal wet N` في الماء (N من 1 إلى 5).
 
 ## ماذا تحتاج؟ (حدود المشروع بصراحة)
 
@@ -33,16 +35,16 @@ ESP32-C3 SuperMini على لوحة تطبعها بنفسك (ABS + شريط نح�
 
 ## البدء السريع: البرنامج الجاهز
 
-لا تحتاج بناء الكود. البرنامج المنشور في [Releases](https://github.com/alatekka-dev/PlantMonitor/releases/latest) باسم `plant-monitor-esp32c3.bin` **لا يحتوي أي ترخيص**؛ كل مستخدم يضع ترخيص TuyaOpen الخاص به.
+لا تحتاج بناء الكود. البرنامج المنشور في [Releases](https://github.com/alatekka-dev/PlantMonitor/releases/latest) باسم `plant-monitor-esp32c3.bin` **لا يحتوي أي ترخيص**؛ كل مستخدم يضع ترخيص TuyaOpen الخاص به. البرنامج الجاهز يستخدم منتج Tuya الخاص بعلى تكّة (PID `ztdor6lg1yiwvkbs`)، لذلك تحتاج ترخيصك فقط؛ إنشاء PID خاص بك مطلوب فقط إذا بنيت نسخة معدّلة.
 
 ### أسهل طريقة (موصى بها): من صفحة المشروع
 
-افتح [alatekka.com/project?p=plant-monitor](https://alatekka.com/project?p=plant-monitor) من متصفح Chrome أو Edge على الكمبيوتر، ووصّل ESP32-C3 SuperMini بكابل USB، ثم:
+افتح [alatekka.com/project/plant-monitor](https://alatekka.com/project/plant-monitor) من متصفح Chrome أو Edge على الكمبيوتر، ووصّل ESP32-C3 SuperMini بكابل USB، ثم:
 
 1. اضغط زر التثبيت لرفع البرنامج إلى اللوحة مباشرة من المتصفح.
 2. اكتب UUID و AuthKey في النموذج؛ يُرسَل الترخيص إلى اللوحة عبر المنفذ التسلسلي، ويبقى داخل متصفحك ولا يُرفع لأي خادم.
 3. أضف الجهاز من تطبيق Smart Life (واي فاي 2.4 GHz، والبلوتوث مفعّل في الجوال).
-4. نفّذ المعايرة لكل حساس من التطبيق.
+4. نفّذ المعايرة من التطبيق (الحساسات الخمسة معاً: في الهواء ثم في الماء)، أو لحساس واحد عبر المنفذ التسلسلي `cal dry N` / `cal wet N`.
 
 ### الطريقة اليدوية (بديل)
 
@@ -54,16 +56,16 @@ ESP32-C3 SuperMini على لوحة تطبعها بنفسك (ABS + شريط نح�
    ```
    auth <UUID> <AUTHKEY>
    ```
-3. اضغط زر إعادة التشغيل 3 مرات متتالية، وأضف الجهاز من تطبيق Smart Life.
-4. نفّذ المعايرة لكل حساس.
+3. اضغط زر RST ثلاث مرات بسرعة، وأضف الجهاز من تطبيق Smart Life.
+4. نفّذ المعايرة من التطبيق (الحساسات الخمسة معاً) أو لحساس واحد بـ `cal dry N` / `cal wet N`.
 
 ### حل المشاكل
 
 | المشكلة | الحل |
 |---|---|
 | المنفذ لا يظهر في المتصفح أو الكمبيوتر | استخدم كابل USB يدعم البيانات (بعض الكابلات للشحن فقط)، أو اضغط زر BOOT مع التوصيل واستمر بالضغط حتى يبدأ الرفع |
-| إضافة الجهاز في التطبيق تفشل | تأكد أن الواي فاي 2.4 GHz وأن البلوتوث مفعّل في الجوال، ثم اضغط إعادة التشغيل 3 مرات وحاول مجدداً |
-| القراءة ثابتة على 0٪ أو 100٪ | نفّذ المعايرة لذلك الحساس، وتأكد من توصيله (AOUT و VCC و GND) |
+| إضافة الجهاز في التطبيق تفشل | تأكد أن الواي فاي 2.4 GHz وأن البلوتوث مفعّل في الجوال، ثم اضغط زر RST ثلاث مرات بسرعة وحاول مجدداً |
+| القراءة ثابتة على 0٪ أو 100٪ | عاير ذلك الحساس عبر المنفذ التسلسلي (`cal dry N` ثم `cal wet N`)، وتأكد من توصيله (AOUT و VCC و GND) |
 
 ## القطع المطلوبة
 
@@ -134,7 +136,7 @@ esptool --chip esp32c3 --port COMx --baud 460800 write_flash 0x0 PlantMonitor_QI
 ## ترخيص TuyaOpen و PID
 
 1. سجّل حساب مطوّر في [platform.tuya.com](https://platform.tuya.com).
-2. **PID (معرّف المنتج):** أنشئ منتجاً (Wi-Fi + BLE) وأضف نقاط البيانات (DP) حسب الجدول أدناه، ثم ضع الـ PID في `TUYA_PRODUCT_ID` داخل `src/tuya_config.h`.
+2. **PID (معرّف المنتج) — للنسخة المعدّلة فقط:** البرنامج الجاهز يستخدم PID على تكّة `ztdor6lg1yiwvkbs`. إذا بنيت نسخة خاصة بك، أنشئ منتجاً (Wi-Fi + BLE) وأضف نقاط البيانات (DP) حسب الجدول أدناه، ثم ضع الـ PID في `TUYA_PRODUCT_ID` داخل `src/tuya_config.h`.
 3. **ترخيص TuyaOpen (UUID + AuthKey):** من [Purchase → TuyaOpen](https://platform.tuya.com/purchase/index?type=6)، وتجده بعدها في *License Pickup List*. كل جهاز يحتاج ترخيصاً خاصاً به.
 4. طريقتان لوضع الترخيص في الجهاز:
    - **من المنفذ التسلسلي (مُفضّلة، بدون إعادة بناء):** افتح `tos.py monitor` واكتب:
@@ -143,8 +145,8 @@ esptool --chip esp32c3 --port COMx --baud 460800 write_flash 0x0 PlantMonitor_QI
      ```
      ثم أعد تشغيل اللوحة. الترخيص يُحفظ في ذاكرة الجهاز ويأخذ الأولوية على أي ترخيص داخل البرنامج.
    - **داخل البرنامج:** ضعه في `src/tuya_config_secrets.h` قبل البناء. **تنبيه:** عندها يصبح الترخيص داخل ملف `.bin`، فلا تنشر هذا الملف أبداً.
-5. اضغط زر إعادة التشغيل 3 مرات متتالية لوضع الإضافة، ثم أضف الجهاز من تطبيق Smart Life (واي فاي 2.4 GHz، والبلوتوث مفعّل).
-6. نفّذ المعايرة لكل حساس (في الهواء ثم في الماء) قبل الاعتماد على النسبة.
+5. اضغط زر RST ثلاث مرات بسرعة لوضع الإضافة، ثم أضف الجهاز من تطبيق Smart Life (واي فاي 2.4 GHz، والبلوتوث مفعّل).
+6. نفّذ المعايرة قبل الاعتماد على النسبة: من التطبيق للحساسات الخمسة معاً، أو لحساس واحد بـ `cal dry N` / `cal wet N`.
 
 ## أوامر المنفذ التسلسلي
 
@@ -232,8 +234,8 @@ esptool --chip esp32c3 --port COMx --baud 460800 write_flash 0x0 PlantMonitor_QI
 
 ESP32-C3 SuperMini on a board you print yourself (ABS + copper tape), controlled from the Smart Life app (Tuya, TuyaOpen C SDK).
 
-- Project page: [alatekka.com/project?p=plant-monitor](https://alatekka.com/project?p=plant-monitor)
-- YouTube video: `LINK_YOUTUBE_VIDEO` *(added after publishing)*
+- Project page: [alatekka.com/project/plant-monitor](https://alatekka.com/project/plant-monitor)
+- YouTube video: coming soon <!-- LINK_YOUTUBE_VIDEO -->
 
 ### Features
 1. **Soil moisture for 5 plants** — a capacitive sensor per plant, 0–100 %, powered only while reading so it lasts longer.
@@ -243,6 +245,8 @@ ESP32-C3 SuperMini on a board you print yourself (ABS + copper tape), controlled
 5. **Manual or automatic watering (optional)** — up to 5 small 3–5 V pumps: 1–60 s per run, a minimum gap between runs, one pump at a time.
 6. **Per-sensor calibration** — air = 0 %, water = 100 % from the app; all settings survive a power cut.
 
+> Calibration from the app covers all 5 sensors together; to calibrate a single sensor use the serial console: `cal dry N` in air, then `cal wet N` in water (N = 1–5).
+
 ### What you need (honest limits)
 1. Pumps are optional; without them the device monitors and alerts only.
 2. A Tuya developer account and one TuyaOpen license (UUID + AuthKey) per device. Tuya currently gives two free trial licenses (per Tuya).
@@ -251,16 +255,16 @@ ESP32-C3 SuperMini on a board you print yourself (ABS + copper tape), controlled
 5. A DIY project (printing, soldering, assembly), not a finished product. The DHT11 is approximate.
 
 ### Quick start: ready-made firmware
-The release asset `plant-monitor-esp32c3.bin` in [Releases](https://github.com/alatekka-dev/PlantMonitor/releases/latest) contains **no license**; every user enters their own TuyaOpen license.
+The release asset `plant-monitor-esp32c3.bin` in [Releases](https://github.com/alatekka-dev/PlantMonitor/releases/latest) contains **no license**; every user enters their own TuyaOpen license. The ready-made firmware uses alatekka's Tuya product (PID `ztdor6lg1yiwvkbs`), so you only need your own license; creating your own PID is only needed for a custom build.
 
-**Easiest (recommended):** open [alatekka.com/project?p=plant-monitor](https://alatekka.com/project?p=plant-monitor) in Chrome or Edge on a computer, plug in the board, then (1) install the firmware from the browser, (2) enter your UUID and AuthKey in the form — sent to the board over Web Serial, they stay in your browser, (3) add the device in Smart Life, (4) calibrate each sensor in the app.
+**Easiest (recommended):** open [alatekka.com/project/plant-monitor](https://alatekka.com/project/plant-monitor) in Chrome or Edge on a computer, plug in the board, then (1) install the firmware from the browser, (2) enter your UUID and AuthKey in the form — sent to the board over Web Serial, they stay in your browser, (3) add the device in Smart Life, (4) calibrate in the app (all 5 sensors together) or one sensor over serial with `cal dry N` / `cal wet N`.
 
-**Manual (alternative):** flash `plant-monitor-esp32c3.bin` at 0x0 (`esptool --chip esp32c3 --port COMx --baud 460800 write_flash 0x0 plant-monitor-esp32c3.bin`), type `auth <UUID> <AUTHKEY>` in a serial monitor, reboot, press reset 3 times, pair in Smart Life, calibrate.
+**Manual (alternative):** flash `plant-monitor-esp32c3.bin` at 0x0 (`esptool --chip esp32c3 --port COMx --baud 460800 write_flash 0x0 plant-monitor-esp32c3.bin`), type `auth <UUID> <AUTHKEY>` in a serial monitor, reboot, press RST three times quickly, pair in Smart Life, calibrate.
 
 **Troubleshooting**
 - Port not found: use a USB *data* cable, or hold BOOT while plugging in.
-- Pairing fails: 2.4 GHz Wi-Fi only and Bluetooth on in the phone; press reset 3 times and retry.
-- Reading stuck at 0 % or 100 %: calibrate that sensor or check its wiring (AOUT, VCC, GND).
+- Pairing fails: 2.4 GHz Wi-Fi only and Bluetooth on in the phone; press RST three times quickly and retry.
+- Reading stuck at 0 % or 100 %: calibrate that sensor over serial (`cal dry N`, then `cal wet N`) or check its wiring (AOUT, VCC, GND).
 
 ### Hardware
 ESP32-C3 SuperMini, 5 × capacitive soil moisture sensor (v1.2), DHT11; per optional pump: 3–5 V mini pump (runs on 5 V USB), NPN transistor (S8050/2N2222), 470 Ω base resistor, 1N4007/1N5819 diode; one 470 µF/10 V capacitor on 5 V. Board sources in `pcb/`, illustrated Arabic guide in `docs/assembly_guide_ar.html`.
@@ -291,11 +295,11 @@ esptool --chip esp32c3 --port COMx --baud 460800 write_flash 0x0 PlantMonitor_QI
 ```
 
 ### TuyaOpen license and PID
-1. On [platform.tuya.com](https://platform.tuya.com) create a Wi-Fi + BLE product, add the 44 DPs from the table above and put its PID in `TUYA_PRODUCT_ID` (`src/tuya_config.h`).
+1. PID — custom builds only (the ready-made firmware uses alatekka's PID `ztdor6lg1yiwvkbs`): on [platform.tuya.com](https://platform.tuya.com) create a Wi-Fi + BLE product, add the 44 DPs from the table above and put its PID in `TUYA_PRODUCT_ID` (`src/tuya_config.h`).
 2. Get a TuyaOpen license (UUID + AuthKey) from [Purchase → TuyaOpen](https://platform.tuya.com/purchase/index?type=6) → *License Pickup List*.
 3. Write it over serial: `auth <UUID> <AUTHKEY>` in the monitor, then reboot. It is stored in flash and takes priority over a compiled-in value. Or compile it in via the git-ignored `src/tuya_config_secrets.h` — **then never publish that .bin**, it contains your license.
-4. Press reset 3 times in a row to enter pairing mode and add the device in Smart Life (2.4 GHz Wi-Fi, Bluetooth on).
-5. Calibrate each sensor (air, then water).
+4. Press RST three times quickly to enter pairing mode and add the device in Smart Life (2.4 GHz Wi-Fi, Bluetooth on).
+5. Calibrate: from the app for all 5 sensors together, or one sensor with `cal dry N` / `cal wet N`.
 
 ### Serial commands
 `plant` (readings) · `cal dry|wet [1-5]` · `water <1-5>` · `auth <uuid> <authkey>` · `reset` (unbind).
