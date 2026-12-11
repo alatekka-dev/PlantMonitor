@@ -10,7 +10,7 @@ ESP32-C3 SuperMini على لوحة تطبعها بنفسك (ABS + شريط نح�
 **الحقوق:** © 2026 على تكّة ([alatekka.com](https://alatekka.com)) — الكود بترخيص MIT، وتصميم اللوحة والوثائق بترخيص CC BY-NC-SA 4.0.
 
 - صفحة المشروع: [alatekka.com/project/plant-monitor](https://alatekka.com/project/plant-monitor)
-- فيديو الشرح على يوتيوب: قريباً <!-- LINK_YOUTUBE_VIDEO -->
+- فيديو الشرح على يوتيوب: https://youtu.be/I9Vq00UjXoM
 
 <img src="docs/assembly_3d.png" alt="مراقب النباتات الذكي: اللوحة المجمّعة مع ESP32-C3 SuperMini" width="720">
 
@@ -235,7 +235,7 @@ esptool --chip esp32c3 --port COMx --baud 460800 write_flash 0x0 PlantMonitor_QI
 ESP32-C3 SuperMini on a board you print yourself (ABS + copper tape), controlled from the Smart Life app (Tuya, TuyaOpen C SDK).
 
 - Project page: [alatekka.com/project/plant-monitor](https://alatekka.com/project/plant-monitor)
-- YouTube video: coming soon <!-- LINK_YOUTUBE_VIDEO -->
+- YouTube video: https://youtu.be/I9Vq00UjXoM
 
 ### Features
 1. **Soil moisture for 5 plants** — a capacitive sensor per plant, 0–100 %, powered only while reading so it lasts longer.
