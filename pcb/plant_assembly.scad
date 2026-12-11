@@ -37,18 +37,29 @@ c_abs = "#ece6da"; c_cu = "#c8742c"; c_pin = "#d4af37"; c_blk = "#1c1c1c";
 c_lead = "#b8b8b8";
 
 // ---------------- board ----------------
+// The engraved labels (M, 1-4, AIR, +) are drawn as a dark fill at the surface;
+// a real 0.6 mm engraving shows as noise in OpenSCAD previews.
+module etxt(t, p, sz) {
+    color("#5a5348") translate([p[0], p[1], board_t]) linear_extrude(0.04)
+        text(t, size = sz, halign = "center", valign = "center", font = "Liberation Sans:style=Bold");
+}
 module board() {
     color(c_abs) difference() {
         rounded_board();
         all_holes();
         groove(groove_a); groove(groove_b); groove(groove_c, 1.2);
-        labels();
     }
     color(step >= 2 ? c_cu : c_abs) difference() {
         translate([0, 0, board_t]) traces();
         all_holes();
-        labels();
     }
+    names = ["M", "1", "2", "3", "4"];
+    for (i = [0 : 4]) {
+        etxt(names[i], [s_ax + pitch, s_y[i] - 2.55], 1.9);
+        etxt(names[i], [36.2, p_y[i] - 0.1], 2.4);
+    }
+    etxt("+", [hp_x - 2.6, cap_y], 2.0);
+    etxt("AIR", [s_vx, d_y - 2.55], 1.7);
 }
 
 // ---------------- generic parts ----------------
@@ -63,7 +74,7 @@ module header(pts, up = 6.0, below = 2.0) {
     }
 }
 // female Dupont housing on top of a header row along X, with coloured wires
-module dupont_x(cx, y, cols, wire_dx = 22) {
+module dupont_x(cx, y, cols, wire_dx = 9) {
     n = len(cols); z0 = T + 2.5;
     color(c_blk) translate([cx - n * pitch / 2, y - pitch / 2, z0]) cube([n * pitch, pitch, 14]);
     for (i = [0 : n - 1]) {
