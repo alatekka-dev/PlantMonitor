@@ -7,6 +7,8 @@
 
 ESP32-C3 SuperMini على لوحة تطبعها بنفسك (ABS + شريط نحاس)، والتحكم من تطبيق Smart Life.
 
+**الحقوق:** © 2026 على تكّة ([alatekka.com](https://alatekka.com)) — الكود بترخيص MIT، وتصميم اللوحة والوثائق بترخيص CC BY-NC-SA 4.0.
+
 - صفحة المشروع: [alatekka.com/project?p=plant-monitor](https://alatekka.com/project?p=plant-monitor)
 - فيديو الشرح على يوتيوب: `LINK_YOUTUBE_VIDEO` *(يضاف بعد النشر)*
 
@@ -312,3 +314,9 @@ CMakeLists.txt, app_default.config   TuyaOpen app configuration (board: ESP32-C3
 - Tuya, Smart Life and TuyaOpen are trademarks of their owners.
 
 © 2026 alatekka · [alatekka.com](https://alatekka.com)
+
+<div dir="rtl">
+
+**الحقوق:** © 2026 على تكّة ([alatekka.com](https://alatekka.com)) — الكود بترخيص [MIT](LICENSE)، وتصميم اللوحة والوثائق بترخيص [CC BY-NC-SA 4.0](LICENSE-hardware.md).
+
+</div>

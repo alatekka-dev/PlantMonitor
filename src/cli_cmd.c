@@ -1,3 +1,6 @@
+// Plant Monitor — مراقب النباتات الذكي
+// Copyright (c) 2026 على تكّة (alatekka.com). Licensed under the MIT License.
+
 /**
  * @file cli_cmd.c
  * @brief Serial commands for the plant monitor.

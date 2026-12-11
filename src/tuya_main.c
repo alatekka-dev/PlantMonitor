@@ -1,3 +1,7 @@
+// Plant Monitor — مراقب النباتات الذكي
+// Copyright (c) 2026 على تكّة (alatekka.com). Licensed under the MIT License.
+// Based on the TuyaOpen example (Copyright (c) Tuya Inc.); the original notice below is kept.
+
 /**
  * @file tuya_main.c
  * @brief tuya_main module is used to manage the Tuya device application.

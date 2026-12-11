@@ -1,3 +1,6 @@
+// Plant Monitor — مراقب النباتات الذكي
+// Copyright (c) 2026 على تكّة (alatekka.com). Licensed under CC BY-NC-SA 4.0.
+
 // =====================================================================
 //  Plant Monitor - 3D assembly of the copper-tape PCB (visual model)
 //  Board geometry comes from plant_pcb.scad (keep it in the same folder).

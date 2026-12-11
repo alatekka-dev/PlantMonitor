@@ -1,3 +1,6 @@
+// Plant Monitor — مراقب النباتات الذكي
+// Copyright (c) 2026 على تكّة (alatekka.com). Licensed under the MIT License.
+
 /**
  * @file tuya_config.h
  * @brief Product and license settings for the plant monitor.

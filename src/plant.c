@@ -1,3 +1,6 @@
+// Plant Monitor — مراقب النباتات الذكي
+// Copyright (c) 2026 على تكّة (alatekka.com). Licensed under the MIT License.
+
 /**
  * @file plant.c
  * @brief Soil moisture, alerts and optional pumps for 5 plants (1 mint, 4 cacti).

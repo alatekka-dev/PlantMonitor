@@ -1,3 +1,6 @@
+// Plant Monitor — مراقب النباتات الذكي
+// Copyright (c) 2026 على تكّة (alatekka.com). Licensed under the MIT License.
+
 /**
  * @file plant.h
  * @brief Five capacitive soil moisture sensors and five optional water pumps

@@ -1,3 +1,6 @@
+// Plant Monitor — مراقب النباتات الذكي
+// Copyright (c) 2026 على تكّة (alatekka.com). Licensed under CC BY-NC-SA 4.0.
+
 // =====================================================================
 //  Plant Monitor - 3D printed "copper tape" PCB for ESP32-C3 SuperMini
 //  5 soil sensors + 5 pump drivers.
