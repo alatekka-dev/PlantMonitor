@@ -83,6 +83,16 @@ ESP32-C3 SuperMini على لوحة تطبعها بنفسك (ABS + شريط نح�
 
 اللوحة مطبوعة بالطابعة ثلاثية الأبعاد (ABS) مع شريط نحاس — ملفات التصميم في `pcb/` ودليل الطباعة والتركيب المصوّر في `docs/assembly_guide_ar.html`.
 
+### اللوحة المطبوعة v2 (الأحدث)
+
+<img src="docs/v2/assembly_1_top_3d.png" alt="اللوحة v2 مركّبة من الوجه العلوي" width="360"> <img src="docs/v2/assembly_2_bottom_3d.png" alt="اللوحة v2 من الوجه السفلي: النحاس واللحام" width="420">
+
+- القطع والكتابة المحفورة ومجاري الأسلاك على الوجه العلوي، والمسارات البارزة (للنحاس واللحام) على الوجه السفلي.
+- كل مجرى سلك له ثقب في بدايته ونهايته: السلك ينزل للوجه السفلي ويُلحم مع رجل القطعة.
+- سماكة 2.0 مم حتى تطلع رجل الهيدر القصيرة تحت النحاس للحام، وحلقات بيضاوية عريضة حول الثقوب حتى لا تضيع عند التقطيع.
+- ملف طباعة جاهز لـ Creality K1C (فوهة 0.4، ABS): `pcb/v2/PlantMonitor_PCB_v2_K1C_ABS.3mf`، وملف `STL` وملفات OpenSCAD وشرح الطباعة والتركيب في `pcb/v2/اقرأني.txt`. صور التركيب من الوجهين في `docs/v2/`.
+- النسخة الأولى (v1) باقية في `pcb/` للمرجع.
+
 ## التوصيل (GPIO)
 
 | الوظيفة | نبتة 1 | نبتة 2 | نبتة 3 | نبتة 4 | نبتة 5 |
@@ -269,6 +279,8 @@ The release asset `plant-monitor-esp32c3.bin` in [Releases](https://github.com/a
 ### Hardware
 ESP32-C3 SuperMini, 5 × capacitive soil moisture sensor (v1.2), DHT11; per optional pump: 3–5 V mini pump (runs on 5 V USB), NPN transistor (S8050/2N2222), 470 Ω base resistor, 1N4007/1N5819 diode; one 470 µF/10 V capacitor on 5 V. Board sources in `pcb/`, illustrated Arabic guide in `docs/assembly_guide_ar.html`.
 
+**Printed board v2 (latest):** parts, engraved outlines and wire grooves on top; raised copper-tape traces on the bottom (solder side). Every wire groove has a hole at each end so the wire drops through and is soldered next to the part's leg. 2.0 mm thick so standard header pins reach the solder side; wide oval pads that survive slicing. Ready-to-print Creality K1C 0.4 / ABS project `pcb/v2/PlantMonitor_PCB_v2_K1C_ABS.3mf`, STL and OpenSCAD sources in `pcb/v2/`, assembly renders of both faces in `docs/v2/`. v1 stays in `pcb/` for reference.
+
 ### Wiring
 | Function | Plant 1 | Plant 2 | Plant 3 | Plant 4 | Plant 5 |
 |---|---|---|---|---|---|
@@ -307,8 +319,8 @@ esptool --chip esp32c3 --port COMx --baud 460800 write_flash 0x0 PlantMonitor_QI
 ### Project layout
 ```
 src/      application (plant.c = sensors/pumps/DPs, tuya_main.c = Tuya client, cli_cmd.c = serial commands)
-pcb/      OpenSCAD sources + STL of the 3D-printed copper-tape board
-docs/     Arabic print & assembly guide and images
+pcb/      OpenSCAD sources + STL of the 3D-printed copper-tape board (v1); pcb/v2/ = v2 + K1C print project
+docs/     Arabic print & assembly guide and images; docs/v2/ = v2 assembly renders
 CMakeLists.txt, app_default.config   TuyaOpen app configuration (board: ESP32-C3)
 ```
 
