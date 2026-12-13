@@ -1,0 +1,73 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 820" width="1280" height="820" font-family="Segoe UI, Tahoma, Arial, sans-serif">
+<rect width="100%" height="100%" fill="#F4F8F3"/>
+<text x="640" y="48" text-anchor="middle" font-size="30" font-weight="700" fill="#14532D">Plant Monitor 1.2.0 — مخطط التوصيل</text>
+<text x="640" y="78" text-anchor="middle" font-size="18" fill="#3F5247" direction="rtl" unicode-bidi="embed">أربع نباتات ورذاذ ضباب</text>
+<text x="640" y="102" text-anchor="middle" font-size="16" fill="#3F5247">4 plants + mist maker · ESP32-C3 SuperMini</text>
+<rect x="500" y="130" width="280" height="560" rx="18" fill="#14532D"/>
+<text x="640.0" y="168" text-anchor="middle" font-size="22" font-weight="700" fill="#fff">ESP32-C3 SuperMini</text>
+<rect x="605" y="656" width="70" height="26" rx="5" fill="#CBD5D1"/><text x="640.0" y="675" text-anchor="middle" font-size="14" fill="#14532D">USB 5V</text>
+<rect x="70" y="178" width="300" height="64" rx="12" fill="#E3F4E7" stroke="#2E7D4F" stroke-width="2"/>
+<text x="220.0" y="207.0" text-anchor="middle" font-size="18" font-weight="700" fill="#0F2A1B">حساس تربة 1 · Soil 1</text>
+<text x="220.0" y="229.0" text-anchor="middle" font-size="14" fill="#0F2A1B">AOUT → GPIO4</text>
+<line x1="370" y1="210" x2="493" y2="210" stroke="#2E7D4F" stroke-width="4" stroke-linecap="round"/>
+<circle cx="500" cy="210" r="7" fill="#86EFAC" stroke="#14532D" stroke-width="2"/><text x="518" y="216" font-size="17" font-weight="600" fill="#fff">G4</text>
+<rect x="70" y="258" width="300" height="64" rx="12" fill="#E3F4E7" stroke="#2E7D4F" stroke-width="2"/>
+<text x="220.0" y="287.0" text-anchor="middle" font-size="18" font-weight="700" fill="#0F2A1B">حساس تربة 2 · Soil 2</text>
+<text x="220.0" y="309.0" text-anchor="middle" font-size="14" fill="#0F2A1B">AOUT → GPIO3</text>
+<line x1="370" y1="290" x2="493" y2="290" stroke="#2E7D4F" stroke-width="4" stroke-linecap="round"/>
+<circle cx="500" cy="290" r="7" fill="#86EFAC" stroke="#14532D" stroke-width="2"/><text x="518" y="296" font-size="17" font-weight="600" fill="#fff">G3</text>
+<rect x="70" y="338" width="300" height="64" rx="12" fill="#EEF1EF" stroke="#9AA5A0" stroke-width="2" stroke-dasharray="7 5"/>
+<text x="220.0" y="367.0" text-anchor="middle" font-size="18" font-weight="700" fill="#6B7772">الموضع 3: غير مستخدم</text>
+<text x="220.0" y="389.0" text-anchor="middle" font-size="14" fill="#6B7772">GPIO2 unused (board pull-up)</text>
+<line x1="370" y1="370" x2="493" y2="370" stroke="#9AA5A0" stroke-width="4" stroke-linecap="round" stroke-dasharray="8 6"/>
+<text x="435" y="362" text-anchor="middle" font-size="22" font-weight="700" fill="#B42318">✕</text>
+<circle cx="500" cy="370" r="7" fill="#9AA5A0" stroke="#14532D" stroke-width="2"/><text x="518" y="376" font-size="17" font-weight="600" fill="#fff">G2</text>
+<rect x="70" y="418" width="300" height="64" rx="12" fill="#E3F4E7" stroke="#2E7D4F" stroke-width="2"/>
+<text x="220.0" y="447.0" text-anchor="middle" font-size="18" font-weight="700" fill="#0F2A1B">حساس تربة 4 · Soil 4</text>
+<text x="220.0" y="469.0" text-anchor="middle" font-size="14" fill="#0F2A1B">AOUT → GPIO1</text>
+<line x1="370" y1="450" x2="493" y2="450" stroke="#2E7D4F" stroke-width="4" stroke-linecap="round"/>
+<circle cx="500" cy="450" r="7" fill="#86EFAC" stroke="#14532D" stroke-width="2"/><text x="518" y="456" font-size="17" font-weight="600" fill="#fff">G1</text>
+<rect x="70" y="498" width="300" height="64" rx="12" fill="#E3F4E7" stroke="#2E7D4F" stroke-width="2"/>
+<text x="220.0" y="527.0" text-anchor="middle" font-size="18" font-weight="700" fill="#0F2A1B">حساس تربة 5 · Soil 5</text>
+<text x="220.0" y="549.0" text-anchor="middle" font-size="14" fill="#0F2A1B">AOUT → GPIO0</text>
+<line x1="370" y1="530" x2="493" y2="530" stroke="#2E7D4F" stroke-width="4" stroke-linecap="round"/>
+<circle cx="500" cy="530" r="7" fill="#86EFAC" stroke="#14532D" stroke-width="2"/><text x="518" y="536" font-size="17" font-weight="600" fill="#fff">G0</text>
+<rect x="70" y="596" width="300" height="64" rx="12" fill="#FFF4D6" stroke="#B7791F" stroke-width="2"/>
+<text x="220.0" y="625.0" text-anchor="middle" font-size="18" font-weight="700" fill="#0F2A1B">تغذية الحساسات · Sensor VCC</text>
+<text x="220.0" y="647.0" text-anchor="middle" font-size="14" fill="#0F2A1B">GPIO21 → VCC (on while reading)</text>
+<line x1="370" y1="628" x2="493" y2="628" stroke="#B7791F" stroke-width="4" stroke-linecap="round"/>
+<circle cx="500" cy="628" r="7" fill="#FCD34D" stroke="#14532D" stroke-width="2"/><text x="518" y="634" font-size="17" font-weight="600" fill="#fff">G21</text>
+<rect x="910" y="178" width="300" height="64" rx="12" fill="#E0EEFF" stroke="#1D4ED8" stroke-width="2"/>
+<text x="1060.0" y="207.0" text-anchor="middle" font-size="18" font-weight="700" fill="#0B2559">مضخة 1 · Pump 1</text>
+<text x="1060.0" y="229.0" text-anchor="middle" font-size="14" fill="#0B2559">GPIO5 → 470Ω → NPN</text>
+<line x1="787" y1="210" x2="910" y2="210" stroke="#1D4ED8" stroke-width="4" stroke-linecap="round"/>
+<circle cx="780" cy="210" r="7" fill="#93C5FD" stroke="#14532D" stroke-width="2"/><text x="762" y="216" text-anchor="end" font-size="17" font-weight="600" fill="#fff">G5</text>
+<rect x="910" y="258" width="300" height="64" rx="12" fill="#E0EEFF" stroke="#1D4ED8" stroke-width="2"/>
+<text x="1060.0" y="287.0" text-anchor="middle" font-size="18" font-weight="700" fill="#0B2559">مضخة 2 · Pump 2</text>
+<text x="1060.0" y="309.0" text-anchor="middle" font-size="14" fill="#0B2559">GPIO6 → 470Ω → NPN</text>
+<line x1="787" y1="290" x2="910" y2="290" stroke="#1D4ED8" stroke-width="4" stroke-linecap="round"/>
+<circle cx="780" cy="290" r="7" fill="#93C5FD" stroke="#14532D" stroke-width="2"/><text x="762" y="296" text-anchor="end" font-size="17" font-weight="600" fill="#fff">G6</text>
+<rect x="910" y="338" width="300" height="64" rx="12" fill="#D5F5F6" stroke="#0E7490" stroke-width="2"/>
+<text x="1060.0" y="367.0" text-anchor="middle" font-size="18" font-weight="700" fill="#083344">رذاذ الضباب · Mist maker</text>
+<text x="1060.0" y="389.0" text-anchor="middle" font-size="14" fill="#083344">GPIO7 → 470Ω → NPN → 5V module</text>
+<line x1="787" y1="370" x2="910" y2="370" stroke="#0E7490" stroke-width="4" stroke-linecap="round"/>
+<circle cx="780" cy="370" r="7" fill="#67E8F9" stroke="#14532D" stroke-width="2"/><text x="762" y="376" text-anchor="end" font-size="17" font-weight="600" fill="#fff">G7</text>
+<rect x="910" y="418" width="300" height="64" rx="12" fill="#E0EEFF" stroke="#1D4ED8" stroke-width="2"/>
+<text x="1060.0" y="447.0" text-anchor="middle" font-size="18" font-weight="700" fill="#0B2559">مضخة 4 · Pump 4</text>
+<text x="1060.0" y="469.0" text-anchor="middle" font-size="14" fill="#0B2559">GPIO10 → 470Ω → NPN</text>
+<line x1="787" y1="450" x2="910" y2="450" stroke="#1D4ED8" stroke-width="4" stroke-linecap="round"/>
+<circle cx="780" cy="450" r="7" fill="#93C5FD" stroke="#14532D" stroke-width="2"/><text x="762" y="456" text-anchor="end" font-size="17" font-weight="600" fill="#fff">G10</text>
+<rect x="910" y="498" width="300" height="64" rx="12" fill="#E0EEFF" stroke="#1D4ED8" stroke-width="2"/>
+<text x="1060.0" y="527.0" text-anchor="middle" font-size="18" font-weight="700" fill="#0B2559">مضخة 5 · Pump 5</text>
+<text x="1060.0" y="549.0" text-anchor="middle" font-size="14" fill="#0B2559">GPIO20 → 470Ω → NPN</text>
+<line x1="787" y1="530" x2="910" y2="530" stroke="#1D4ED8" stroke-width="4" stroke-linecap="round"/>
+<circle cx="780" cy="530" r="7" fill="#93C5FD" stroke="#14532D" stroke-width="2"/><text x="762" y="536" text-anchor="end" font-size="17" font-weight="600" fill="#fff">G20</text>
+<rect x="910" y="596" width="300" height="64" rx="12" fill="#FDE8E8" stroke="#B42318" stroke-width="2"/>
+<text x="1060.0" y="625.0" text-anchor="middle" font-size="18" font-weight="700" fill="#5A1410">حساس الجو · DHT11 / DHT22</text>
+<text x="1060.0" y="647.0" text-anchor="middle" font-size="14" fill="#5A1410">DATA → GPIO9 · VCC 3V3</text>
+<line x1="787" y1="628" x2="910" y2="628" stroke="#B42318" stroke-width="4" stroke-linecap="round"/>
+<circle cx="780" cy="628" r="7" fill="#FCA5A5" stroke="#14532D" stroke-width="2"/><text x="762" y="634" text-anchor="end" font-size="17" font-weight="600" fill="#fff">G9</text>
+<text x="640" y="732" text-anchor="middle" font-size="16" fill="#3F5247" direction="rtl" unicode-bidi="embed">كل مخرج: مقاومة 470 أوم ثم ترانزستور NPN ثم الحمل على 5 فولت مع دايود حماية — حمل واحد يعمل في كل مرة</text>
+<text x="640" y="758" text-anchor="middle" font-size="15" fill="#3F5247">Each output: 470 Ω → NPN transistor → load on 5 V with a flyback diode · one load runs at a time</text>
+<text x="640" y="796" text-anchor="middle" font-size="14" fill="#6B7772">alatekka.com · على تكّة</text>
+</svg>

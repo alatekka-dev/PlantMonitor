@@ -45,7 +45,7 @@
 #endif
 
 #ifndef PROJECT_VERSION
-#define PROJECT_VERSION "1.0.0"
+#define PROJECT_VERSION "1.2.0"
 #endif
 
 /* for cli command register */

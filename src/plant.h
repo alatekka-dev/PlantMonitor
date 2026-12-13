@@ -3,15 +3,26 @@
 
 /**
  * @file plant.h
- * @brief Five capacitive soil moisture sensors and five optional water pumps
+ * @brief Four capacitive soil moisture sensors with optional water pumps, and a
+ *        mist maker on the output of socket 3 (GPIO7; its input GPIO2 is unused),
  *        on the ESP32-C3 SuperMini.
  *
- * Wiring (see pcb/plant_pcb.scad):
- *   Sensor AOUT  Mint, Cactus 1..4 -> GPIO4, GPIO3, GPIO2, GPIO1, GPIO0
+ * Wiring (see pcb/plant_pcb.scad), sockets counted from the USB end:
+ *   Sensor AOUT  sockets 1, 2, 4, 5 -> GPIO4, GPIO3, GPIO1, GPIO0
+ *                socket 3 (GPIO2) is left unconnected: many SuperMini boards
+ *                have a pull-up on this strapping pin that a capacitive soil
+ *                sensor cannot overcome, so it always reads full scale
  *   Sensor VCC   all sensors        -> GPIO21 (on only while reading)
- *   Pump driver  Mint, Cactus 1..4 -> GPIO5, GPIO6, GPIO7, GPIO10, GPIO20
+ *   Pump driver  sockets 1, 2, 4, 5 -> GPIO5, GPIO6, GPIO10, GPIO20
  *                (NPN transistor per pump, pumps on 5 V, one runs at a time)
- *   DHT11 DATA   air temperature / humidity -> GPIO9 (VCC 3V3)
+ *   Mist maker   output of socket 3 -> GPIO7 (same NPN driver, 5 V; pauses
+ *                while a pump runs)
+ *   DHT11/DHT22  air temperature / humidity DATA -> GPIO9 (VCC 3V3)
+ *
+ * PLANT_COUNT stays 5 and all 44 data points still exist; those of plant 3 are
+ * reused: 113 mist on/off, 143 longest run in minutes, 123 / 133 air humidity
+ * at which the automatic mist starts / stops. 103 always reports 0, 163 / 173
+ * are unused, alarm bits 2 and 7 are never set.
  */
 
 #ifndef PLANT_H_
@@ -46,6 +57,9 @@ void plant_init(void);
 /* Read all sensors now. raw[] gets the averaged 12-bit ADC values,
  * pct[] the moisture 0..100 % after calibration. Either may be NULL. */
 void plant_read(int32_t raw[PLANT_COUNT], int32_t pct[PLANT_COUNT]);
+
+/* 1 if a soil sensor is connected to this plant's socket (index 0..4). */
+int plant_present(int index);
 
 /* Store the current readings as the "dry" (in air) or "wet" (in water)
  * point for one sensor (index 0..4) or for all sensors (index < 0). */

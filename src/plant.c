@@ -3,7 +3,8 @@
 
 /**
  * @file plant.c
- * @brief Soil moisture, alerts and optional pumps for 5 plants (1 mint, 4 cacti).
+ * @brief Soil moisture, alerts and optional pumps for 4 plants, plus a mist
+ *        maker on the output of socket 3 (which has no usable sensor input).
  *
  * One background thread does everything that takes time: reading the
  * sensors, running a pump, calibrating. App commands only set flags, so the
@@ -37,8 +38,9 @@ static const uint8_t s_channel[PLANT_COUNT] = {4, 3, 2, 1, 0};
 static const TUYA_GPIO_NUM_E s_pump_pin[PLANT_COUNT] = {TUYA_GPIO_NUM_5, TUYA_GPIO_NUM_6, TUYA_GPIO_NUM_7,
                                                         TUYA_GPIO_NUM_10, TUYA_GPIO_NUM_20};
 
-/* DHT11 data line. Driven by the ESP-IDF GPIO driver directly, because the
- * protocol needs an open-drain pin that is read while it is an output. */
+/* DHT11 or DHT22 data line (the type is detected from the data). Driven by
+ * the ESP-IDF GPIO driver directly, because the protocol needs an open-drain
+ * pin that is read while it is an output. */
 #define DHT_PIN 9
 extern int     gpio_set_direction(int gpio, int mode);
 extern int     gpio_set_pull_mode(int gpio, int pull);
@@ -46,6 +48,10 @@ extern int     gpio_set_level(int gpio, uint32_t level);
 extern int     gpio_get_level(int gpio);
 extern int64_t esp_timer_get_time(void);
 extern void    esp_rom_delay_us(uint32_t us);
+
+/* The pump is started with a short PWM ramp so the motor's inrush current
+ * does not pull the 5 V rail down. */
+#define PUMP_RAMP_STEPS 25  /* x 10 ms */
 #define GPIO_MODE_INPUT_OUTPUT_OD 7
 #define GPIO_PULLUP_ONLY          0
 
@@ -53,14 +59,32 @@ extern void    esp_rom_delay_us(uint32_t us);
 #define RAW_FAULT_LOW  200
 #define RAW_FAULT_HIGH 4000
 
+/* Which sockets really have a sensor: the sensors only get power while they
+ * are read, so before switching it on the output of a connected sensor has
+ * fallen to about 0 V, while an empty socket floats at some arbitrary level.
+ * A plant without a sensor is left out (0 %, no alerts, no watering) instead
+ * of making the whole device look faulty. */
+#define PRESENT_OFF_MAX   350  /* raw, sensor unpowered                   */
+#define PRESENT_SETTLE_MS 5000 /* power must have been off this long      */
+#define PRESENT_LOST_READS 3   /* reads in a row before "sensor lost"     */
+
 #define REPORT_MIN_DELTA  2                 /* % change that is reported   */
 #define REPORT_MAX_AGE_MS (15 * 60 * 1000)  /* report at least this often  */
 #define ALARM_SENSOR_BIT  10
 #define ALARM_HOT_BIT     11
 #define ALARM_AIR_BIT     12
-#define AIR_FAIL_LIMIT    3   /* failed DHT11 reads in a row = fault  */
+#define AIR_FAIL_LIMIT    3   /* failed air sensor reads in a row = fault */
 
-static const char *s_names[PLANT_COUNT] = {"Mint", "Cactus 1", "Cactus 2", "Cactus 3", "Cactus 4"};
+/* Socket 3 (GPIO2) has a pull-up on the ESP32 board, so a soil sensor cannot
+ * be read there. It is left out, and its pump output (GPIO7) switches a mist
+ * maker instead. The data points of plant 3 are reused for it:
+ *   113 mist on / off         143 longest run, in MINUTES
+ *   123 air humidity below which mist starts by itself (0 = never)
+ *   133 air humidity at which it stops again */
+#define MIST_INDEX   2
+#define MIST_REST_MS (5 * 60 * 1000) /* pause before the next automatic run */
+
+static const char *s_names[PLANT_COUNT] = {"Mint", "Cactus 1", "Mist", "Cactus 3", "Cactus 4"};
 
 /* ---------------------------------------------------------------------------
  * Plant types, names and the heat alert (second settings record, so the
@@ -150,6 +174,21 @@ static volatile int     s_running     = -1; /* plant being watered, or -1   */
 
 static uint32_t s_last_water_ms[PLANT_COUNT];
 static int      s_ever_watered[PLANT_COUNT];
+
+static uint8_t  s_present[PLANT_COUNT];       /* a sensor is connected          */
+static uint8_t  s_seen[PLANT_COUNT];          /* was connected since power-up   */
+static uint8_t  s_missed[PLANT_COUNT];        /* reads in a row without it      */
+static int32_t  s_raw_off[PLANT_COUNT];       /* last reading with power off    */
+static int      s_present_known = 0;          /* presence was measured          */
+static uint32_t s_power_off_ms  = 0;          /* when sensor power went off     */
+static int      s_air_is_dht22  = 0;
+
+static volatile int s_mist_req = -1;  /* 1 switch on, 0 switch off, -1 nothing */
+static int          s_mist_on   = 0;
+static int          s_mist_auto = 0;  /* started by the humidity rule          */
+static int          s_mist_ever = 0;
+static uint32_t     s_mist_start_ms = 0;
+static uint32_t     s_mist_stop_ms  = 0;
 
 /* ------------------------------------------------------------------------- */
 
@@ -287,28 +326,69 @@ static int raw_is_fault(int32_t raw)
     return raw < RAW_FAULT_LOW || raw > RAW_FAULT_HIGH;
 }
 
+static int32_t adc_average(int i, int samples)
+{
+    int64_t sum = 0;
+    int     n   = 0;
+    for (int k = 0; k < samples; k++) {
+        int32_t v = 0;
+        if (tkl_adc_read_single_channel(PLANT_ADC_PORT, s_channel[i], &v) == OPRT_OK) {
+            sum += v;
+            n++;
+        }
+        tal_system_sleep(2);
+    }
+    return n ? (int32_t)(sum / n) : 0;
+}
+
+int plant_present(int index)
+{
+    return index >= 0 && index < PLANT_COUNT && s_present[index];
+}
+
 void plant_read(int32_t raw[PLANT_COUNT], int32_t pct[PLANT_COUNT])
 {
     int32_t r[PLANT_COUNT] = {0};
 
     tal_mutex_lock(s_lock);
     if (s_adc_ready) {
+        /* Look at the unpowered outputs first (see PRESENT_OFF_MAX). */
+        int measure = (tal_system_get_millisecond() - s_power_off_ms) >= PRESENT_SETTLE_MS;
+        if (measure) {
+            for (int i = 0; i < PLANT_COUNT; i++) {
+                s_raw_off[i] = adc_average(i, 4);
+            }
+        }
+
         power_set(1);
         tal_system_sleep(PLANT_WARMUP_MS);
         for (int i = 0; i < PLANT_COUNT; i++) {
-            int64_t sum = 0;
-            int     n   = 0;
-            for (int k = 0; k < PLANT_SAMPLES; k++) {
-                int32_t v = 0;
-                if (tkl_adc_read_single_channel(PLANT_ADC_PORT, s_channel[i], &v) == OPRT_OK) {
-                    sum += v;
-                    n++;
-                }
-                tal_system_sleep(2);
-            }
-            r[i] = n ? (int32_t)(sum / n) : 0;
+            r[i] = adc_average(i, PLANT_SAMPLES);
         }
         power_set(0);
+        s_power_off_ms = tal_system_get_millisecond();
+
+        if (measure) {
+            for (int i = 0; i < PLANT_COUNT; i++) {
+                uint8_t now = (i != MIST_INDEX) && (s_raw_off[i] < PRESENT_OFF_MAX) && !raw_is_fault(r[i]);
+                if (now != s_present[i] || !s_present_known) {
+                    PR_NOTICE("plant %d: %s (raw off %d, on %d)", i + 1, now ? "sensor connected" : "no sensor",
+                              (int)s_raw_off[i], (int)r[i]);
+                }
+                s_present[i] = now;
+                if (now) {
+                    s_seen[i]   = 1;
+                    s_missed[i] = 0;
+                } else if (s_missed[i] < 255) {
+                    s_missed[i]++;
+                }
+            }
+            s_present_known = 1;
+        } else if (!s_present_known) {
+            for (int i = 0; i < PLANT_COUNT; i++) {
+                s_present[i] = (i != MIST_INDEX) && !raw_is_fault(r[i]);
+            }
+        }
     }
     tal_mutex_unlock(s_lock);
 
@@ -317,7 +397,7 @@ void plant_read(int32_t raw[PLANT_COUNT], int32_t pct[PLANT_COUNT])
             raw[i] = r[i];
         }
         if (pct) {
-            pct[i] = to_percent(i, r[i]);
+            pct[i] = s_present[i] ? to_percent(i, r[i]) : 0;
         }
     }
 }
@@ -328,6 +408,10 @@ void plant_calibrate(int is_wet, int index)
     plant_read(raw, NULL);
     for (int i = 0; i < PLANT_COUNT; i++) {
         if (index >= 0 && i != index) {
+            continue;
+        }
+        if (index < 0 && !s_present[i]) {
+            PR_NOTICE("plant: %s has no sensor, calibration kept", s_names[i]);
             continue;
         }
         if (is_wet) {
@@ -378,8 +462,25 @@ static int dht_read_once(int *temp_c, int *hum_pct)
     if ((uint8_t)(d[0] + d[1] + d[2] + d[3]) != d[4]) {
         return -3; /* checksum: disturbed by Wi-Fi, try again */
     }
-    *hum_pct = d[0];
-    *temp_c  = (d[3] & 0x80) ? -(int)d[2] : (int)d[2];
+    /* DHT22 sends tenths in 16 bits (high byte 0..3 for 0..100 %), DHT11 whole
+     * numbers in the first byte (20..90 %): the high byte tells them apart. */
+    if (d[0] <= 3 && (d[2] & 0x7F) <= 3) {
+        int h10 = (d[0] << 8) | d[1];
+        int t10 = ((d[2] & 0x7F) << 8) | d[3];
+        s_air_is_dht22 = 1;
+        *hum_pct       = (h10 + 5) / 10;
+        *temp_c        = (t10 + 5) / 10;
+        if (d[2] & 0x80) {
+            *temp_c = -*temp_c;
+        }
+    } else {
+        s_air_is_dht22 = 0;
+        *hum_pct       = d[0];
+        *temp_c        = (d[3] & 0x80) ? -(int)d[2] : (int)d[2];
+    }
+    if (*hum_pct > 100) {
+        *hum_pct = 100;
+    }
     return 0;
 }
 
@@ -389,7 +490,7 @@ int plant_air_read(int *temp_c, int *hum_pct)
     tal_mutex_lock(s_lock);
     for (int attempt = 0; attempt < 3 && rt != 0; attempt++) {
         if (attempt) {
-            tal_system_sleep(1100); /* the DHT11 needs 1 s between reads */
+            tal_system_sleep(2100); /* DHT11 needs 1 s between reads, DHT22 2 s */
         }
         rt = dht_read_once(temp_c, hum_pct);
     }
@@ -404,25 +505,32 @@ void plant_print(void)
     for (int i = 0; i < PLANT_COUNT; i++) {
         PR_NOTICE("plant %d %-8s raw=%4d dry=%4d wet=%4d -> %3d pct (alert <%d >%d, water %ds)%s", i + 1, s_names[i],
                   raw[i], s_cal.dry[i], s_cal.wet[i], pct[i], s_cfg.dry_level[i], s_cfg.wet_level[i],
-                  s_cfg.water_sec[i], raw_is_fault(raw[i]) ? " SENSOR FAULT" : "");
+                  s_cfg.water_sec[i], !s_present[i] ? " NO SENSOR" : (raw_is_fault(raw[i]) ? " SENSOR FAULT" : ""));
     }
+    PR_NOTICE("unpowered raw %d %d %d %d %d (a connected sensor reads below %d)", (int)s_raw_off[0], (int)s_raw_off[1],
+              (int)s_raw_off[2], (int)s_raw_off[3], (int)s_raw_off[4], PRESENT_OFF_MAX);
     int t = 0, h = 0;
     int rt = plant_air_read(&t, &h);
     if (rt == 0) {
-        PR_NOTICE("air %d C, %d %% humidity (heat alert at %d C)", t, h, s_ext.heat_alert);
+        PR_NOTICE("air %d C, %d %% humidity, %s (heat alert at %d C)", t, h, s_air_is_dht22 ? "DHT22" : "DHT11",
+                  s_ext.heat_alert);
     } else {
-        PR_NOTICE("air sensor (DHT11 on GPIO%d) not answering, code %d", DHT_PIN, rt);
+        PR_NOTICE("air sensor (DHT11/DHT22 on GPIO%d) not answering, code %d", DHT_PIN, rt);
     }
     for (int i = 0; i < PLANT_COUNT; i++) {
         PR_NOTICE("plant %d type %s name %s", i + 1, s_type_code[s_ext.type[i]], s_name[i]);
     }
+    PR_NOTICE("mist %s, longest run %d min, starts below %d %% air humidity, stops at %d %%", s_mist_on ? "ON" : "off",
+              s_cfg.water_sec[MIST_INDEX], s_cfg.dry_level[MIST_INDEX], s_cfg.wet_level[MIST_INDEX]);
     PR_NOTICE("pumps %s, auto %s, gap %d min, read every %d min", s_cfg.pump_enable ? "on" : "off",
               s_cfg.auto_water ? "on" : "off", s_cfg.water_gap_min, s_cfg.read_every_min);
 }
 
 void plant_water(int index)
 {
-    if (index >= 0 && index < PLANT_COUNT) {
+    if (index == MIST_INDEX) {
+        s_mist_req = 1;
+    } else if (index >= 0 && index < PLANT_COUNT) {
         s_water_req |= (uint8_t)(1u << index);
     }
 }
@@ -500,7 +608,8 @@ static int report_settings(void)
                       s_cfg.pump_enable ? "true" : "false", DP_AUTO_WATER, s_cfg.auto_water ? "true" : "false",
                       DP_WATER_GAP, s_cfg.water_gap_min, DP_READ_EVERY, s_cfg.read_every_min, DP_CALIBRATE);
     for (int i = 0; i < PLANT_COUNT; i++) {
-        n += snprintf(json + n, sizeof(json) - n, ",\"%d\":false", DP_WATER_NOW + i);
+        n += snprintf(json + n, sizeof(json) - n, ",\"%d\":%s", DP_WATER_NOW + i,
+                      (i == MIST_INDEX && s_mist_on) ? "true" : "false");
     }
     snprintf(json + n, sizeof(json) - n, "}");
     if (report(json) != OPRT_OK) {
@@ -553,6 +662,7 @@ void plant_dp_receive(tuya_iot_client_t *client, dp_obj_recv_t *dpobj)
             s_cfg.pump_enable = dp->value.dp_bool;
             if (!s_cfg.pump_enable) {
                 s_water_req = 0;
+                s_mist_req  = 0;
             }
             save = 1;
             report_bool(id, s_cfg.pump_enable);
@@ -562,7 +672,13 @@ void plant_dp_receive(tuya_iot_client_t *client, dp_obj_recv_t *dpobj)
             report_bool(id, s_cfg.auto_water);
         } else if (id >= DP_WATER_NOW && id < DP_WATER_NOW + PLANT_COUNT && dp->type == PROP_BOOL) {
             int i = id - DP_WATER_NOW;
-            if (dp->value.dp_bool && s_cfg.pump_enable) {
+            if (i == MIST_INDEX) { /* the thread switches it and reports the result */
+                if (dp->value.dp_bool && !s_cfg.pump_enable) {
+                    report_bool(id, 0);
+                } else {
+                    s_mist_req = dp->value.dp_bool ? 1 : 0;
+                }
+            } else if (dp->value.dp_bool && s_cfg.pump_enable) {
                 plant_water(i);
                 report_bool(id, 1); /* goes back to false when the pump stops */
             } else {
@@ -602,7 +718,7 @@ void plant_dp_receive(tuya_iot_client_t *client, dp_obj_recv_t *dpobj)
             if (t >= 0 && t < TYPE_COUNT) {
                 s_ext.type[i] = (uint8_t)t;
                 ext_save();
-                if (t != TYPE_CUSTOM) { /* apply the recommended levels for this type */
+                if (t != TYPE_CUSTOM && i != MIST_INDEX) { /* apply the recommended levels for this type */
                     s_cfg.dry_level[i] = s_type_dry[t];
                     s_cfg.wet_level[i] = s_type_wet[t];
                     save               = 1;
@@ -645,14 +761,35 @@ static void run_pump(int i)
     uint32_t ms = (uint32_t)s_cfg.water_sec[i] * 1000;
     PR_NOTICE("plant: watering %s for %d s", s_names[i], s_cfg.water_sec[i]);
 
+    /* one load at a time on the 5 V rail: the mist waits while a pump runs */
+    int mist_paused = s_mist_on;
+    if (mist_paused) {
+        pump_set(MIST_INDEX, 0);
+    }
+
     s_running = i;
     report_bool(DP_WATER_NOW + i, 1);
+    /* soft start: 1 kHz PWM from 4 % to 100 % over a quarter of a second */
+    for (int step = 1; step <= PUMP_RAMP_STEPS && s_cfg.pump_enable; step++) {
+        uint32_t on_us = (uint32_t)step * (1000 / PUMP_RAMP_STEPS);
+        for (int k = 0; k < 10; k++) {
+            pump_set(i, 1);
+            esp_rom_delay_us(on_us);
+            if (on_us < 1000) {
+                pump_set(i, 0);
+                esp_rom_delay_us(1000 - on_us);
+            }
+        }
+    }
     pump_set(i, 1);
     for (uint32_t t = 0; t < ms && s_cfg.pump_enable; t += 100) {
         tal_system_sleep(100);
     }
     pump_set(i, 0);
     s_running = -1;
+    if (mist_paused && s_mist_on && s_cfg.pump_enable) {
+        pump_set(MIST_INDEX, 1);
+    }
 
     s_last_water_ms[i] = tal_system_get_millisecond();
     s_ever_watered[i]  = 1;
@@ -690,6 +827,72 @@ static int s_air_fails = 0; /* failed reads in a row           */
 static int s_air_temp  = 0;
 static int s_air_hum   = 0;
 
+/* ---------------------------------------------------------------------------
+ * Mist maker (see MIST_INDEX)
+ * ------------------------------------------------------------------------- */
+static void mist_set(int on, int automatic)
+{
+    if (on == s_mist_on) {
+        if (on && !automatic) {
+            s_mist_auto = 0; /* taken over by hand */
+        }
+        return;
+    }
+    pump_set(MIST_INDEX, on);
+    s_mist_on   = on;
+    s_mist_auto = on && automatic;
+    if (on) {
+        s_mist_start_ms = tal_system_get_millisecond();
+    } else {
+        s_mist_stop_ms = tal_system_get_millisecond();
+        s_mist_ever    = 1;
+    }
+    PR_NOTICE("plant: mist %s%s", on ? "on" : "off", s_mist_auto ? " (air too dry)" : "");
+    report_bool(DP_WATER_NOW + MIST_INDEX, on);
+}
+
+/* App requests and the longest-run limit. Called every loop. */
+static void mist_service(void)
+{
+    int req = s_mist_req;
+    if (req >= 0) {
+        s_mist_req = -1;
+        mist_set(req && s_cfg.pump_enable, 0);
+    }
+    if (s_mist_on) {
+        uint32_t limit = (uint32_t)s_cfg.water_sec[MIST_INDEX] * 60 * 1000;
+        if (!s_cfg.pump_enable || (tal_system_get_millisecond() - s_mist_start_ms) >= limit) {
+            mist_set(0, 0);
+        }
+    }
+}
+
+/* Start when the air is too dry, stop when it is humid enough. Called after
+ * each air reading. Needs "automatic watering" on and a start level above 0. */
+static void mist_auto(void)
+{
+    int start = s_cfg.dry_level[MIST_INDEX];
+    int stop  = s_cfg.wet_level[MIST_INDEX];
+    if (stop < start + 3) {
+        stop = start + 3;
+    }
+    if (!s_cfg.pump_enable || !s_cfg.auto_water || start == 0 || !s_air_ok) {
+        if (s_mist_on && s_mist_auto) {
+            mist_set(0, 0);
+        }
+        return;
+    }
+    if (s_mist_on) {
+        if (s_mist_auto && s_air_hum >= stop) {
+            mist_set(0, 0);
+        }
+        return;
+    }
+    if (s_air_hum < start && (!s_mist_ever || (tal_system_get_millisecond() - s_mist_stop_ms) >= MIST_REST_MS)) {
+        mist_set(1, 1);
+    }
+}
+
 static uint32_t compute_alarm(const int32_t raw[], const int32_t pct[])
 {
     uint32_t alarm = 0;
@@ -698,7 +901,16 @@ static uint32_t compute_alarm(const int32_t raw[], const int32_t pct[])
     } else if (s_air_ok && s_air_temp >= s_ext.heat_alert) {
         alarm |= 1u << ALARM_HOT_BIT;
     }
+    int any = 0;
     for (int i = 0; i < PLANT_COUNT; i++) {
+        if (!s_present[i]) {
+            /* never had a sensor: left out. Lost while running: a fault. */
+            if (s_seen[i] && s_missed[i] >= PRESENT_LOST_READS) {
+                alarm |= 1u << ALARM_SENSOR_BIT;
+            }
+            continue;
+        }
+        any = 1;
         if (raw_is_fault(raw[i])) {
             alarm |= 1u << ALARM_SENSOR_BIT;
             continue;
@@ -709,6 +921,9 @@ static uint32_t compute_alarm(const int32_t raw[], const int32_t pct[])
         if (pct[i] > s_cfg.wet_level[i]) {
             alarm |= 1u << (PLANT_COUNT + i);
         }
+    }
+    if (!any) {
+        alarm |= 1u << ALARM_SENSOR_BIT; /* no soil sensor at all */
     }
     return alarm;
 }
@@ -721,7 +936,7 @@ static void auto_water(const int32_t raw[], const int32_t pct[])
     uint32_t now = tal_system_get_millisecond();
     uint32_t gap = (uint32_t)s_cfg.water_gap_min * 60 * 1000;
     for (int i = 0; i < PLANT_COUNT; i++) {
-        if (raw_is_fault(raw[i]) || pct[i] >= s_cfg.dry_level[i]) {
+        if (!s_present[i] || raw_is_fault(raw[i]) || pct[i] >= s_cfg.dry_level[i]) {
             continue;
         }
         if (s_ever_watered[i] && (now - s_last_water_ms[i]) < gap) {
@@ -739,7 +954,7 @@ static void plant_thread(void *arg)
     int      settings_sent = 0;
     uint32_t last_report   = 0;
     uint32_t last_alarm    = 0xFFFFFFFF;
-    uint32_t next_read     = 0;
+    uint32_t next_read     = PRESENT_SETTLE_MS + 500; /* sensors unpowered long enough */
     int      air_last_t    = -100, air_last_h = -100;
     uint32_t air_last_ms   = 0;
 
@@ -757,6 +972,7 @@ static void plant_thread(void *arg)
         }
 
         serve_requests();
+        mist_service();
 
         uint32_t now = tal_system_get_millisecond();
         if ((int32_t)(now - next_read) >= 0 || s_cfg_changed) {
@@ -774,7 +990,7 @@ static void plant_thread(void *arg)
                 s_air_fails = 0;
                 s_air_temp  = t;
                 s_air_hum   = h;
-                PR_INFO("plant air %d C %d %%", t, h);
+                PR_INFO("plant air %d C %d %% (%s)", t, h, s_air_is_dht22 ? "DHT22" : "DHT11");
             } else if (s_air_fails < 1000) {
                 s_air_fails++;
                 s_air_ok = s_air_fails < AIR_FAIL_LIMIT && s_air_ok;
@@ -823,6 +1039,7 @@ static void plant_thread(void *arg)
             }
 
             auto_water(raw, pct);
+            mist_auto();
 
             /* Until the first report succeeds, look again soon. */
             uint32_t period = (online && have_last) ? (uint32_t)s_cfg.read_every_min * 60 * 1000 : 10 * 1000;
