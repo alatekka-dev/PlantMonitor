@@ -57,6 +57,19 @@ static void water_cmd(int argc, char *argv[])
     plant_water(index);
 }
 
+static void mist_cmd(int argc, char *argv[])
+{
+    if (argc >= 2 && !strcmp(argv[1], "on")) {
+        plant_mist(-1);
+    } else if (argc >= 2 && !strcmp(argv[1], "off")) {
+        plant_mist(-2);
+    } else if (argc >= 2 && argv[1][0] >= '0' && argv[1][0] <= '5' && !argv[1][1]) {
+        plant_mist(argv[1][0] - '0');
+    } else {
+        PR_INFO("usage: mist <on|off|0-5>  (0 button only, 1 by air humidity, 2-5 every 1/2/4/8 hours)");
+    }
+}
+
 static void mem(int argc, char *argv[])
 {
     extern size_t heap_caps_get_largest_free_block(uint32_t caps);
@@ -73,6 +86,7 @@ static cli_cmd_t s_cli_cmd[] = {
     {.name = "plant", .func = plant_cmd, .help = "show soil moisture"},
     {.name = "cal", .func = cal_cmd, .help = "cal <dry|wet> [1-5]"},
     {.name = "water", .func = water_cmd, .help = "water <1-5>"},
+    {.name = "mist", .func = mist_cmd, .help = "mist <on|off|0-5>"},
     {.name = "kv", .func = tal_kv_cmd, .help = "kv test"},
     {.name = "reset", .func = reset, .help = "unbind device"},
     {.name = "mem", .func = mem, .help = "mem size"},

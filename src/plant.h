@@ -7,7 +7,7 @@
  *        mist maker on the output of socket 3 (GPIO7; its input GPIO2 is unused),
  *        on the ESP32-C3 SuperMini.
  *
- * Wiring (see pcb/plant_pcb.scad), sockets counted from the USB end:
+ * Wiring (see pcb/v3/plant_pcb_v3.scad), sockets counted from the USB end:
  *   Sensor AOUT  sockets 1, 2, 4, 5 -> GPIO4, GPIO3, GPIO1, GPIO0
  *                socket 3 (GPIO2) is left unconnected: many SuperMini boards
  *                have a pull-up on this strapping pin that a capacitive soil
@@ -20,9 +20,18 @@
  *   DHT11/DHT22  air temperature / humidity DATA -> GPIO9 (VCC 3V3)
  *
  * PLANT_COUNT stays 5 and all 44 data points still exist; those of plant 3 are
- * reused: 113 mist on/off, 143 longest run in minutes, 123 / 133 air humidity
- * at which the automatic mist starts / stops. 103 always reports 0, 163 / 173
- * are unused, alarm bits 2 and 7 are never set.
+ * reused for the mist maker: 113 mist on/off, 143 run duration in minutes
+ * (every run stops by itself after it), 123 / 133 air humidity at which the
+ * mist starts / stops in the "by air humidity" mode, 103 minutes left of the
+ * current run, 163 mode (the six plant-type values in order: button only, by
+ * air humidity, a run every 1 / 2 / 4 / 8 hours). 173 is unused, alarm bits 2
+ * and 7 are never set.
+ *
+ * The mist only needs the pumps to be enabled (DP 107); it does not depend on
+ * automatic watering (DP 108). The humidity mode also needs a working air
+ * sensor and rests 5 minutes between automatic runs. A timer mode starts a run
+ * as soon as it is chosen; after a power cut the first run comes one period
+ * later.
  */
 
 #ifndef PLANT_H_
@@ -71,6 +80,10 @@ int plant_air_read(int *temp_c, int *hum_pct);
 
 /* Ask the background task to water one plant (0..4). */
 void plant_water(int index);
+
+/** Mist maker from the serial console: -2 off, -1 on, 0..5 mode
+ *  (0 button only, 1 by air humidity, 2..5 a run every 1 / 2 / 4 / 8 hours). */
+void plant_mist(int cmd);
 
 /* Handle data points sent from the Smart Life app. */
 void plant_dp_receive(tuya_iot_client_t *client, dp_obj_recv_t *dpobj);

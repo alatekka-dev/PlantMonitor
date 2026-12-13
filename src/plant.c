@@ -80,9 +80,16 @@ extern void    esp_rom_delay_us(uint32_t us);
  * maker instead. The data points of plant 3 are reused for it:
  *   113 mist on / off         143 longest run, in MINUTES
  *   123 air humidity below which mist starts by itself (0 = never)
- *   133 air humidity at which it stops again */
+ *   133 air humidity at which it stops again
+ *   163 mode (the plant type list, by position): 0 button only, 1 by air
+ *       humidity, 2..5 a run every 1 / 2 / 4 / 8 hours
+ *   103 minutes left of the current run (0 = off)
+ * Every run, however it started, ends after the longest run time. */
 #define MIST_INDEX   2
 #define MIST_REST_MS (5 * 60 * 1000) /* pause before the next automatic run */
+enum { MIST_MODE_MANUAL, MIST_MODE_HUMIDITY, MIST_MODE_TIMER };
+enum { MIST_BY_HAND, MIST_BY_HUMIDITY, MIST_BY_TIMER }; /* what started the run */
+static const uint16_t s_mist_period_min[6] = {0, 0, 60, 120, 240, 480};
 
 static const char *s_names[PLANT_COUNT] = {"Mint", "Cactus 1", "Mist", "Cactus 3", "Cactus 4"};
 
@@ -109,7 +116,7 @@ typedef struct {
 
 static const plant_ext_t s_ext_default = {
     .version    = EXT_VERSION,
-    .type       = {TYPE_HERB, TYPE_SUCCULENT, TYPE_CACTUS, TYPE_CACTUS, TYPE_CACTUS},
+    .type       = {TYPE_HERB, TYPE_SUCCULENT, MIST_MODE_MANUAL, TYPE_CACTUS, TYPE_CACTUS},
     .heat_alert = 38,
 };
 
@@ -185,7 +192,11 @@ static int      s_air_is_dht22  = 0;
 
 static volatile int s_mist_req = -1;  /* 1 switch on, 0 switch off, -1 nothing */
 static int          s_mist_on   = 0;
-static int          s_mist_auto = 0;  /* started by the humidity rule          */
+static int          s_mist_auto = 0;  /* MIST_BY_...: what started this run     */
+static volatile int s_mist_timer_now = 0; /* timer mode just chosen: run now   */
+static int          s_mist_timer_set = 0;
+static uint32_t     s_mist_timer_ms  = 0; /* start of the last timer period    */
+static int          s_mist_left_sent = -1;
 static int          s_mist_ever = 0;
 static uint32_t     s_mist_start_ms = 0;
 static uint32_t     s_mist_stop_ms  = 0;
@@ -520,10 +531,30 @@ void plant_print(void)
     for (int i = 0; i < PLANT_COUNT; i++) {
         PR_NOTICE("plant %d type %s name %s", i + 1, s_type_code[s_ext.type[i]], s_name[i]);
     }
-    PR_NOTICE("mist %s, longest run %d min, starts below %d %% air humidity, stops at %d %%", s_mist_on ? "ON" : "off",
-              s_cfg.water_sec[MIST_INDEX], s_cfg.dry_level[MIST_INDEX], s_cfg.wet_level[MIST_INDEX]);
+    PR_NOTICE("mist %s, mode %d (0 button, 1 humidity, 2-5 every 1/2/4/8 h), longest run %d min, starts below %d %% "
+              "air humidity, stops at %d %%",
+              s_mist_on ? "ON" : "off", s_ext.type[MIST_INDEX], s_cfg.water_sec[MIST_INDEX],
+              s_cfg.dry_level[MIST_INDEX], s_cfg.wet_level[MIST_INDEX]);
     PR_NOTICE("pumps %s, auto %s, gap %d min, read every %d min", s_cfg.pump_enable ? "on" : "off",
               s_cfg.auto_water ? "on" : "off", s_cfg.water_gap_min, s_cfg.read_every_min);
+}
+
+static void report_type(int i);
+
+/* Serial command: -2 switch off, -1 switch on, 0..5 set the mode (as from the app). */
+void plant_mist(int cmd)
+{
+    if (cmd < 0) {
+        s_mist_req = (cmd == -1);
+        return;
+    }
+    if (cmd < TYPE_COUNT) {
+        s_ext.type[MIST_INDEX] = (uint8_t)cmd;
+        ext_save();
+        s_mist_timer_now = (cmd >= MIST_MODE_TIMER);
+        report_type(MIST_INDEX);
+        PR_NOTICE("plant: mist mode %d", cmd);
+    }
 }
 
 void plant_water(int index)
@@ -718,7 +749,9 @@ void plant_dp_receive(tuya_iot_client_t *client, dp_obj_recv_t *dpobj)
             if (t >= 0 && t < TYPE_COUNT) {
                 s_ext.type[i] = (uint8_t)t;
                 ext_save();
-                if (t != TYPE_CUSTOM && i != MIST_INDEX) { /* apply the recommended levels for this type */
+                if (i == MIST_INDEX) {
+                    s_mist_timer_now = (t >= MIST_MODE_TIMER); /* a timer mode starts with a run */
+                } else if (t != TYPE_CUSTOM) { /* apply the recommended levels for this type */
                     s_cfg.dry_level[i] = s_type_dry[t];
                     s_cfg.wet_level[i] = s_type_wet[t];
                     save               = 1;
@@ -834,41 +867,82 @@ static void mist_set(int on, int automatic)
 {
     if (on == s_mist_on) {
         if (on && !automatic) {
-            s_mist_auto = 0; /* taken over by hand */
+            s_mist_auto = MIST_BY_HAND; /* taken over by hand */
         }
         return;
     }
     pump_set(MIST_INDEX, on);
     s_mist_on   = on;
-    s_mist_auto = on && automatic;
+    s_mist_auto = on ? automatic : MIST_BY_HAND;
     if (on) {
         s_mist_start_ms = tal_system_get_millisecond();
     } else {
         s_mist_stop_ms = tal_system_get_millisecond();
         s_mist_ever    = 1;
     }
-    PR_NOTICE("plant: mist %s%s", on ? "on" : "off", s_mist_auto ? " (air too dry)" : "");
+    PR_NOTICE("plant: mist %s%s", on ? "on" : "off",
+              s_mist_auto == MIST_BY_HUMIDITY ? " (air too dry)" : (s_mist_auto == MIST_BY_TIMER ? " (timer)" : ""));
     report_bool(DP_WATER_NOW + MIST_INDEX, on);
 }
 
-/* App requests and the longest-run limit. Called every loop. */
+/* Minutes left of the current run, rounded up; 0 when the mist is off. */
+static int mist_left(void)
+{
+    if (!s_mist_on) {
+        return 0;
+    }
+    uint32_t limit = (uint32_t)s_cfg.water_sec[MIST_INDEX] * 60 * 1000;
+    uint32_t run   = tal_system_get_millisecond() - s_mist_start_ms;
+    return run >= limit ? 0 : (int)((limit - run + 59999) / 60000);
+}
+
+/* App requests, the timer modes and the longest-run limit. Called every loop. */
 static void mist_service(void)
 {
-    int req = s_mist_req;
+    uint32_t now  = tal_system_get_millisecond();
+    int      mode = s_ext.type[MIST_INDEX];
+    int      req  = s_mist_req;
     if (req >= 0) {
         s_mist_req = -1;
-        mist_set(req && s_cfg.pump_enable, 0);
+        mist_set(req && s_cfg.pump_enable, MIST_BY_HAND);
     }
-    if (s_mist_on) {
-        uint32_t limit = (uint32_t)s_cfg.water_sec[MIST_INDEX] * 60 * 1000;
-        if (!s_cfg.pump_enable || (tal_system_get_millisecond() - s_mist_start_ms) >= limit) {
+
+    if (mode >= MIST_MODE_TIMER && mode < 6 && s_cfg.pump_enable) {
+        uint32_t period = (uint32_t)s_mist_period_min[mode] * 60 * 1000;
+        if (!s_mist_timer_set) { /* after power-up the first run comes one period later */
+            s_mist_timer_set = 1;
+            s_mist_timer_ms  = now;
+        }
+        if (s_mist_timer_now || (now - s_mist_timer_ms) >= period) {
+            s_mist_timer_now = 0;
+            s_mist_timer_ms  = now;
+            if (!s_mist_on) {
+                mist_set(1, MIST_BY_TIMER);
+            }
+        }
+    } else {
+        s_mist_timer_set = 0;
+        s_mist_timer_now = 0;
+        if (s_mist_on && s_mist_auto == MIST_BY_TIMER) {
             mist_set(0, 0);
         }
+    }
+
+    if (s_mist_on) {
+        uint32_t limit = (uint32_t)s_cfg.water_sec[MIST_INDEX] * 60 * 1000;
+        if (!s_cfg.pump_enable || (now - s_mist_start_ms) >= limit) {
+            mist_set(0, 0);
+        }
+    }
+    int left = mist_left();
+    if (left != s_mist_left_sent) {
+        s_mist_left_sent = left;
+        report_value(DP_MOISTURE + MIST_INDEX, left);
     }
 }
 
 /* Start when the air is too dry, stop when it is humid enough. Called after
- * each air reading. Needs "automatic watering" on and a start level above 0. */
+ * each air reading. Needs the humidity mode and a start level above 0. */
 static void mist_auto(void)
 {
     int start = s_cfg.dry_level[MIST_INDEX];
@@ -876,20 +950,20 @@ static void mist_auto(void)
     if (stop < start + 3) {
         stop = start + 3;
     }
-    if (!s_cfg.pump_enable || !s_cfg.auto_water || start == 0 || !s_air_ok) {
-        if (s_mist_on && s_mist_auto) {
+    if (!s_cfg.pump_enable || s_ext.type[MIST_INDEX] != MIST_MODE_HUMIDITY || start == 0 || !s_air_ok) {
+        if (s_mist_on && s_mist_auto == MIST_BY_HUMIDITY) {
             mist_set(0, 0);
         }
         return;
     }
     if (s_mist_on) {
-        if (s_mist_auto && s_air_hum >= stop) {
+        if (s_mist_auto == MIST_BY_HUMIDITY && s_air_hum >= stop) {
             mist_set(0, 0);
         }
         return;
     }
     if (s_air_hum < start && (!s_mist_ever || (tal_system_get_millisecond() - s_mist_stop_ms) >= MIST_REST_MS)) {
-        mist_set(1, 1);
+        mist_set(1, MIST_BY_HUMIDITY);
     }
 }
 
@@ -1022,7 +1096,7 @@ static void plant_thread(void *arg)
                 if (changed) {
                     char json[96];
                     snprintf(json, sizeof(json), "{\"%d\":%d,\"%d\":%d,\"%d\":%d,\"%d\":%d,\"%d\":%d}", DP_MOISTURE,
-                             pct[0], DP_MOISTURE + 1, pct[1], DP_MOISTURE + 2, pct[2], DP_MOISTURE + 3, pct[3],
+                             pct[0], DP_MOISTURE + 1, pct[1], DP_MOISTURE + 2, mist_left(), DP_MOISTURE + 3, pct[3],
                              DP_MOISTURE + 4, pct[4]);
                     if (report(json) == OPRT_OK) {
                         memcpy(last, pct, sizeof(last));
